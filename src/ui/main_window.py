@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
 from src import __version__
 from src.applier import build_apply_plan, detect_current_source
 from src.models import ECOSYSTEMS, LOCAL_HOST, TOOL_META, MirrorSource, SpeedResult, TargetHost
+from src.speedtest import resolve_urls
 from src.storage import ConfigStorage
 from src.ui.dialogs import (
     ApplyPreviewDialog,
@@ -168,7 +169,8 @@ class MainWindow(QMainWindow):
 
         self.sub_option_lbl = QLabel("选项:")
         self.sub_option_combo = QComboBox()
-        self.sub_option_combo.setMinimumWidth(190)
+        self.sub_option_combo.setMinimumWidth(250)
+        self.sub_option_combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
         self.sub_option_combo.currentIndexChanged.connect(self._on_sub_option_changed)
         s_row.addWidget(self.sub_option_lbl)
         s_row.addWidget(self.sub_option_combo)
@@ -379,8 +381,9 @@ class MainWindow(QMainWindow):
         sub_opt = self._current_sub_option()
 
         target_tag = "本机网络" if self.current_host.is_local else f"远端 {self.current_host.name} 网络"
+        sub_tag = f"{sub_opt} · " if sub_opt and tool in ("rpm", "apt", "alpine", "k8s", "docker") else ""
         self.rule_hint_lbl.setText(
-            f"排名 = 延迟 70% + 下载 30% · 延迟测 3 次取最优 · {meta['probe_label']} · [{target_tag}]"
+            f"{sub_tag}排名 = 延迟 70% + 下载 30% · {meta['probe_label']} · [{target_tag}]"
         )
         self.current_source_lbl.setText(detect_current_source(tool, self.current_host))
 
@@ -390,6 +393,11 @@ class MainWindow(QMainWindow):
     # ================= 表格渲染 =================
     def _sorted_sources(self) -> List[MirrorSource]:
         sources = self.storage.get_sources(self.current_tool_id)
+        sub_opt = self._current_sub_option()
+        # 切换发行版 / 上游仓库时，自动过滤掉明确不支持当前选项的源
+        if self.current_tool_id in ("rpm", "apt", "k8s"):
+            sources = [s for s in sources if resolve_urls(s, sub_opt)[2] != "unsupported"]
+
         if not self.current_results:
             return sources
 
@@ -434,12 +442,21 @@ class MainWindow(QMainWindow):
             # 1. 源名称
             name_item = QTableWidgetItem(src.name)
 
-            # 2. 地址（K8s 按所选上游展示映射后地址）
+            # 2. 地址（按当前所选发行版 / 上游动态展示真实仓库地址）
             display_url = src.url or "官方直连"
+            sub_opt = self._current_sub_option()
             if src.tool == "k8s":
-                upstream = self._current_sub_option()
-                mapped = src.extra.get("registry_map", {}).get(upstream)
+                mapped = src.extra.get("registry_map", {}).get(sub_opt)
                 display_url = f"https://{mapped}" if mapped and not mapped.startswith("http") else (mapped or "（不支持此上游）")
+            elif src.tool in ("rpm", "apt", "alpine"):
+                probe_u, _, mode = resolve_urls(src, sub_opt)
+                if mode != "unsupported" and probe_u:
+                    display_url = (
+                        probe_u.replace("/repodata/repomd.xml", "/")
+                        .replace("/InRelease", "/")
+                        .replace("/Release", "/")
+                        .replace("/APKINDEX.tar.gz", "/")
+                    )
             url_item = QTableWidgetItem(display_url)
 
             # 3. 延迟
@@ -502,7 +519,7 @@ class MainWindow(QMainWindow):
     def _start_speedtest(self) -> None:
         if self._speed_worker and self._speed_worker.isRunning():
             return
-        sources = self.storage.get_sources(self.current_tool_id)
+        sources = self._sorted_sources()
         if not sources:
             QMessageBox.information(self, "提示", "当前分类下没有可用的镜像源，请先点击「管理源」添加。")
             return
