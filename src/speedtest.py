@@ -104,7 +104,7 @@ def resolve_urls(source: MirrorSource, sub_option: str = "") -> Tuple[str, str, 
             u = f"{base}/ubuntu/dists/{codename}/InRelease"
         elif "openKylin" in opt:
             ok_base = source.extra.get("openkylin_url", base).rstrip("/")
-            u = f"{ok_base}/openkylin/dists/{codename}/InRelease"
+            u = f"{ok_base}/openkylin/dists/{codename}/Release"
         else:
             deb_base = source.extra.get("debian_url", base).rstrip("/")
             u = f"{deb_base}/debian/dists/{codename}/InRelease"
