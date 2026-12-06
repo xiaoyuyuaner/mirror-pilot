@@ -1,0 +1,94 @@
+name: Build & Release (Win / macOS / Linux)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.label }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Windows-x64
+            os: windows-latest
+            mode: both
+            artifact: dist/MirrorPilot-win64-*
+          - label: macOS-AppleSilicon-arm64
+            os: macos-14
+            mode: onedir
+            artifact: dist/MirrorPilot-macos-arm64.zip
+          - label: macOS-Intel-x86_64
+            os: macos-13
+            mode: onedir
+            artifact: dist/MirrorPilot-macos-x86_64.zip
+          - label: Linux-x86_64
+            os: ubuntu-22.04
+            mode: onedir
+            artifact: dist/MirrorPilot-linux-x86_64.tar.gz
+          - label: Linux-arm64
+            os: ubuntu-22.04-arm
+            mode: onedir
+            artifact: dist/MirrorPilot-linux-arm64.tar.gz
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install Linux Qt system libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libxkbcommon-x11-0 libxcb-cursor0 libdbus-1-3
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Run unit tests
+        run: pytest -v
+
+      - name: Build standalone package
+        run: python build.py --mode ${{ matrix.mode }}
+
+      - name: Upload platform artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MirrorPilot-${{ matrix.label }}
+          path: ${{ matrix.artifact }}
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-files
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        working-directory: release-files
+        run: sha256sum * > SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: release-files/*

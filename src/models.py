@@ -1,0 +1,251 @@
+from __future__ import annotations
+
+import platform
+from dataclasses import asdict, dataclass, field
+from typing import Any, Dict, List, Optional
+
+
+def local_os_label() -> str:
+    sys_name = platform.system()
+    if sys_name == "Darwin":
+        arch = platform.machine().lower()
+        chip = "Apple Silicon" if arch in ("arm64", "aarch64") else "Intel"
+        return f"本机 (macOS {chip})"
+    if sys_name == "Linux":
+        return "本机 (Linux)"
+    return "本机 (Windows)"
+
+
+ECOSYSTEMS: List[Dict[str, Any]] = [
+    {
+        "id": "container",
+        "name": "容器与 K8s",
+        "tools": [
+            {"id": "docker", "name": "Docker Hub", "desc": "Docker 镜像加速源 · 探测 /v2/ 与真实拉取速率"},
+            {"id": "k8s", "name": "K8s 镜像", "desc": "registry.k8s.io / gcr / ghcr / quay 加速与 retag 拉取"},
+            {"id": "helm", "name": "Helm", "desc": "Helm Chart 仓库镜像测速与 repo 添加"},
+        ],
+    },
+    {
+        "id": "backend",
+        "name": "后端与构建",
+        "tools": [
+            {"id": "maven", "name": "Maven", "desc": "Maven 中央仓库镜像测速与 settings.xml 一键切换"},
+            {"id": "gradle", "name": "Gradle", "desc": "Gradle 仓库镜像测速与 init.d 全局镜像配置"},
+            {"id": "go", "name": "Go", "desc": "GOPROXY 模块代理测速与 go env 一键切换"},
+        ],
+    },
+    {
+        "id": "linux",
+        "name": "Linux 系统源",
+        "tools": [
+            {"id": "rpm", "name": "RPM / YUM", "desc": "YUM / DNF 镜像源测速与 .repo 配置生成/切换"},
+            {"id": "apt", "name": "APT", "desc": "Ubuntu / Debian APT 源测速与 sources.list 切换"},
+        ],
+    },
+    {
+        "id": "download",
+        "name": "通用下载",
+        "tools": [
+            {"id": "github", "name": "GitHub 加速", "desc": "GitHub Release / Raw 代理站存活测速与极速下载"},
+        ],
+    },
+]
+
+TOOL_META: Dict[str, Dict[str, Any]] = {
+    "docker": {
+        "name": "Docker Hub",
+        "probe_label": "拉取 library/alpine manifest",
+        "sub_option_label": "运行时",
+        "sub_options": ["Docker (daemon.json)", "containerd (hosts.toml)"],
+    },
+    "k8s": {
+        "name": "K8s 镜像",
+        "probe_label": "探测 pause 镜像 manifest",
+        "sub_option_label": "上游仓库",
+        "sub_options": ["registry.k8s.io", "gcr.io", "ghcr.io", "quay.io"],
+    },
+    "helm": {
+        "name": "Helm",
+        "probe_label": "下载 Chart index.yaml",
+        "sub_option_label": "仓库名",
+        "sub_options": ["stable / bitnami", "自定义 repo"],
+    },
+    "maven": {
+        "name": "Maven",
+        "probe_label": "下载 spring-core / slf4j jar",
+        "sub_option_label": "范围",
+        "sub_options": ["用户级 (~/.m2/settings.xml)"],
+    },
+    "gradle": {
+        "name": "Gradle",
+        "probe_label": "下载 maven-metadata / jar",
+        "sub_option_label": "范围",
+        "sub_options": ["用户级 (~/.gradle/init.d/)"],
+    },
+    "go": {
+        "name": "Go",
+        "probe_label": "下载标准模块 zip",
+        "sub_option_label": "范围",
+        "sub_options": ["用户级 (go env -w)"],
+    },
+    "rpm": {
+        "name": "RPM / YUM",
+        "probe_label": "下载 repomd.xml",
+        "sub_option_label": "发行版",
+        "sub_options": ["Rocky Linux 9", "Rocky Linux 8", "AlmaLinux 9", "CentOS 7", "openEuler 22.03"],
+    },
+    "apt": {
+        "name": "APT",
+        "probe_label": "下载 InRelease 索引",
+        "sub_option_label": "发行版",
+        "sub_options": ["Ubuntu 24.04 (noble)", "Ubuntu 22.04 (jammy)", "Ubuntu 20.04 (focal)", "Debian 12 (bookworm)", "Debian 11 (bullseye)"],
+    },
+    "github": {
+        "name": "GitHub 加速",
+        "probe_label": "下载 Release / Raw 测试文件",
+        "sub_option_label": "模式",
+        "sub_options": ["代理前缀模式"],
+    },
+}
+
+
+@dataclass
+class MirrorSource:
+    id: str
+    tool: str
+    name: str
+    url: str
+    probe_url: str = ""
+    download_url: str = ""
+    sync_url: str = ""
+    extra: Dict[str, Any] = field(default_factory=dict)
+    builtin: bool = True
+    enabled: bool = True
+    note: str = ""
+
+    def to_dict(self) -> Dict[str, Any]:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "MirrorSource":
+        return cls(
+            id=data["id"],
+            tool=data["tool"],
+            name=data["name"],
+            url=data["url"],
+            probe_url=data.get("probe_url", ""),
+            download_url=data.get("download_url", ""),
+            sync_url=data.get("sync_url", ""),
+            extra=dict(data.get("extra", {})),
+            builtin=data.get("builtin", True),
+            enabled=data.get("enabled", True),
+            note=data.get("note", ""),
+        )
+
+
+@dataclass
+class SpeedResult:
+    source_id: str
+    latency_best_ms: Optional[float] = None
+    latency_median_ms: Optional[float] = None
+    download_mbs: Optional[float] = None
+    sync_info: str = ""
+    ok: bool = False
+    error: str = ""
+    score: float = 0.0
+    rank: Optional[int] = None
+    tested_at: float = 0.0
+
+    def to_dict(self) -> Dict[str, Any]:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "SpeedResult":
+        return cls(
+            source_id=data["source_id"],
+            latency_best_ms=data.get("latency_best_ms"),
+            latency_median_ms=data.get("latency_median_ms"),
+            download_mbs=data.get("download_mbs"),
+            sync_info=data.get("sync_info", ""),
+            ok=data.get("ok", False),
+            error=data.get("error", ""),
+            score=data.get("score", 0.0),
+            rank=data.get("rank"),
+            tested_at=data.get("tested_at", 0.0),
+        )
+
+
+@dataclass
+class TargetHost:
+    id: str
+    name: str
+    is_local: bool = False
+    host: str = ""
+    port: int = 22
+    username: str = "root"
+    auth_type: str = "password"  # "password" | "key"
+    password: str = ""
+    key_path: str = ""
+    key_passphrase: str = ""
+    use_sudo: bool = True
+    note: str = ""
+
+    @property
+    def display_name(self) -> str:
+        if self.is_local:
+            return local_os_label()
+        return f"{self.name} ({self.username}@{self.host}:{self.port})"
+
+    def to_dict(self) -> Dict[str, Any]:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "TargetHost":
+        return cls(
+            id=data["id"],
+            name=data["name"],
+            is_local=data.get("is_local", False),
+            host=data.get("host", ""),
+            port=int(data.get("port", 22)),
+            username=data.get("username", "root"),
+            auth_type=data.get("auth_type", "password"),
+            password=data.get("password", ""),
+            key_path=data.get("key_path", ""),
+            key_passphrase=data.get("key_passphrase", ""),
+            use_sudo=data.get("use_sudo", True),
+            note=data.get("note", ""),
+        )
+
+
+@dataclass
+class SubscriptionFeed:
+    id: str
+    name: str
+    tool: str  # "docker" | "github" | "all" | ...
+    url: str
+    parser: str = "auto"  # "auto" | "goodrain_docker" | "dockerhub_md" | "mirrorhub_github" | "mirrorpilot_json"
+    enabled: bool = True
+    builtin: bool = True
+    last_updated: float = 0.0
+    last_status: str = ""
+
+    def to_dict(self) -> Dict[str, Any]:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "SubscriptionFeed":
+        return cls(
+            id=data["id"],
+            name=data["name"],
+            tool=data.get("tool", "all"),
+            url=data["url"],
+            parser=data.get("parser", "auto"),
+            enabled=data.get("enabled", True),
+            builtin=data.get("builtin", True),
+            last_updated=float(data.get("last_updated", 0.0)),
+            last_status=data.get("last_status", ""),
+        )
+
+
+LOCAL_HOST = TargetHost(id="local", name=local_os_label(), is_local=True)
