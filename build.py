@@ -65,6 +65,17 @@ def build(mode: str = "onedir", make_archive: bool = True) -> Path:
     ]
     if sys_name == "darwin":
         cmd.extend(["--osx-bundle-identifier", "io.github.mirrorpilot.app"])
+        icns = ROOT / "assets" / "icon.icns"
+        if icns.exists():
+            cmd.extend(["--icon", str(icns)])
+    elif sys_name == "windows":
+        ico = ROOT / "assets" / "icon.ico"
+        if ico.exists():
+            cmd.extend(["--icon", str(ico)])
+    else:
+        png = ROOT / "assets" / "icon.png"
+        if png.exists():
+            cmd.extend(["--icon", str(png)])
 
     for mod in EXCLUDED_MODULES:
         cmd.extend(["--exclude-module", mod])

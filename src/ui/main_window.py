@@ -3,7 +3,7 @@ from __future__ import annotations
 import time
 from typing import Dict, List, Optional
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -34,6 +34,7 @@ from src.ui.dialogs import (
     SourceManagerDialog,
     SubscriptionUpdateDialog,
 )
+from src.ui.icons import get_app_icon, get_icon
 from src.ui.workers import SpeedTestWorker
 
 CIRCLED_NUMS = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩", "⑪", "⑫"]
@@ -67,9 +68,10 @@ class MainWindow(QMainWindow):
         self.eco_buttons: Dict[str, QPushButton] = {}
         self.tool_buttons: Dict[str, QPushButton] = {}
 
-        self.setWindowTitle(f"MirrorPilot 全能镜像源测速切换器 v{__version__}")
-        self.resize(1080, 680)
-        self.setMinimumSize(940, 580)
+        self.setWindowTitle(f"MirrorPilot v{__version__} — 全能镜像源测速切换器")
+        self.setWindowIcon(get_app_icon())
+        self.resize(1100, 690)
+        self.setMinimumSize(960, 590)
 
         self._build_ui()
         self._refresh_hosts_combo()
@@ -96,6 +98,8 @@ class MainWindow(QMainWindow):
         for eco in ECOSYSTEMS:
             btn = QPushButton(eco["name"])
             btn.setProperty("segment", True)
+            btn.setIcon(get_icon(eco["id"], "#4B5563", 15))
+            btn.setIconSize(QSize(15, 15))
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
             btn.clicked.connect(lambda _=False, eid=eco["id"]: self._select_ecosystem(eid))
             self.eco_buttons[eco["id"]] = btn
@@ -106,11 +110,14 @@ class MainWindow(QMainWindow):
         row1.addWidget(QLabel("执行目标:"))
         self.host_combo = QComboBox()
         self.host_combo.setMinimumWidth(220)
+        self.host_combo.setIconSize(QSize(15, 15))
         self.host_combo.currentIndexChanged.connect(self._on_host_changed)
         row1.addWidget(self.host_combo)
 
         manage_host_btn = QPushButton("SSH 主机...")
         manage_host_btn.setObjectName("SecondaryBtn")
+        manage_host_btn.setIcon(get_icon("server", "#374151", 15))
+        manage_host_btn.setIconSize(QSize(15, 15))
         manage_host_btn.clicked.connect(self._open_ssh_manager)
         row1.addWidget(manage_host_btn)
         top_v.addLayout(row1)
@@ -126,11 +133,15 @@ class MainWindow(QMainWindow):
 
         self.puller_btn = QPushButton("镜像加速拉取器")
         self.puller_btn.setObjectName("AccentBtn")
+        self.puller_btn.setIcon(get_icon("puller", "#1D4ED8", 15))
+        self.puller_btn.setIconSize(QSize(15, 15))
         self.puller_btn.clicked.connect(self._open_image_puller)
         row2.addWidget(self.puller_btn)
 
         self.gh_dl_btn = QPushButton("GitHub 极速下载")
         self.gh_dl_btn.setObjectName("AccentBtn")
+        self.gh_dl_btn.setIcon(get_icon("github", "#1D4ED8", 15))
+        self.gh_dl_btn.setIconSize(QSize(15, 15))
         self.gh_dl_btn.clicked.connect(self._open_github_downloader)
         row2.addWidget(self.gh_dl_btn)
 
@@ -144,6 +155,9 @@ class MainWindow(QMainWindow):
         s_row.setContentsMargins(12, 8, 12, 8)
         s_row.setSpacing(10)
 
+        link_icon_lbl = QLabel()
+        link_icon_lbl.setPixmap(get_icon("link", "#2563EB", 15).pixmap(15, 15))
+        s_row.addWidget(link_icon_lbl)
         s_row.addWidget(QLabel("当前源"))
         self.current_source_lbl = QLabel("检测中...")
         self.current_source_lbl.setObjectName("CurrentUrl")
@@ -166,6 +180,9 @@ class MainWindow(QMainWindow):
         t_v.setSpacing(8)
 
         t_header = QHBoxLayout()
+        gauge_icon_lbl = QLabel()
+        gauge_icon_lbl.setPixmap(get_icon("speedtest", "#2563EB", 17).pixmap(17, 17))
+        t_header.addWidget(gauge_icon_lbl)
         title_lbl = QLabel("镜像源测速")
         title_lbl.setObjectName("SectionTitle")
         self.rule_hint_lbl = QLabel("")
@@ -180,6 +197,8 @@ class MainWindow(QMainWindow):
 
         self.hide_failed_btn = QPushButton("停用失效源")
         self.hide_failed_btn.setObjectName("SecondaryBtn")
+        self.hide_failed_btn.setIcon(get_icon("clean", "#6B7280", 14))
+        self.hide_failed_btn.setIconSize(QSize(14, 14))
         self.hide_failed_btn.setToolTip("停用本次测速失败的源，下次不再参与测速（可在管理源中恢复）")
         self.hide_failed_btn.setEnabled(False)
         self.hide_failed_btn.clicked.connect(self._disable_failed_sources)
@@ -221,24 +240,34 @@ class MainWindow(QMainWindow):
 
         self.start_btn = QPushButton("开始测速")
         self.start_btn.setObjectName("PrimaryBtn")
+        self.start_btn.setIcon(get_icon("speedtest", "#FFFFFF", 15))
+        self.start_btn.setIconSize(QSize(15, 15))
         self.start_btn.clicked.connect(self._start_speedtest)
 
         self.use_fastest_btn = QPushButton("使用最快源")
         self.use_fastest_btn.setObjectName("SecondaryBtn")
+        self.use_fastest_btn.setIcon(get_icon("fastest", "#2563EB", 15))
+        self.use_fastest_btn.setIconSize(QSize(15, 15))
         self.use_fastest_btn.setEnabled(False)
         self.use_fastest_btn.clicked.connect(self._apply_fastest)
 
         self.use_selected_btn = QPushButton("切换到选中源")
         self.use_selected_btn.setObjectName("SecondaryBtn")
+        self.use_selected_btn.setIcon(get_icon("switch", "#374151", 15))
+        self.use_selected_btn.setIconSize(QSize(15, 15))
         self.use_selected_btn.setEnabled(False)
         self.use_selected_btn.clicked.connect(self._apply_selected)
 
         self.manage_src_btn = QPushButton("管理源")
         self.manage_src_btn.setObjectName("SecondaryBtn")
+        self.manage_src_btn.setIcon(get_icon("manage", "#374151", 15))
+        self.manage_src_btn.setIconSize(QSize(15, 15))
         self.manage_src_btn.clicked.connect(self._open_source_manager)
 
         self.update_src_btn = QPushButton("检查最新源")
         self.update_src_btn.setObjectName("AccentBtn")
+        self.update_src_btn.setIcon(get_icon("update", "#1D4ED8", 15))
+        self.update_src_btn.setIconSize(QSize(15, 15))
         self.update_src_btn.setToolTip("从内置开源社区巡检清单或自定义订阅自动同步最新可用镜像源")
         self.update_src_btn.clicked.connect(self._open_subscription_updater)
 
@@ -267,7 +296,8 @@ class MainWindow(QMainWindow):
         self.host_combo.clear()
         idx_to_select = 0
         for i, h in enumerate(self.storage.hosts):
-            self.host_combo.addItem(h.display_name, h.id)
+            h_icon = get_icon("local", "#2563EB", 15) if h.is_local else get_icon("server", "#059669", 15)
+            self.host_combo.addItem(h_icon, h.display_name, h.id)
             if h.id == prev_id:
                 idx_to_select = i
         self.host_combo.setCurrentIndex(idx_to_select)
@@ -284,7 +314,9 @@ class MainWindow(QMainWindow):
     def _select_ecosystem(self, eco_id: str, target_tool: Optional[str] = None) -> None:
         self.current_eco_id = eco_id
         for eid, btn in self.eco_buttons.items():
-            btn.setProperty("active", eid == eco_id)
+            active = eid == eco_id
+            btn.setProperty("active", active)
+            btn.setIcon(get_icon(eid, "#FFFFFF" if active else "#4B5563", 15))
             btn.style().unpolish(btn)
             btn.style().polish(btn)
 
@@ -299,6 +331,8 @@ class MainWindow(QMainWindow):
         for tool in eco["tools"]:
             tbtn = QPushButton(tool["name"])
             tbtn.setProperty("segment", True)
+            tbtn.setIcon(get_icon(tool["id"], "#4B5563", 15))
+            tbtn.setIconSize(QSize(15, 15))
             tbtn.setCursor(Qt.CursorShape.PointingHandCursor)
             tbtn.clicked.connect(lambda _=False, tid=tool["id"]: self._select_tool(tid))
             self.tool_buttons[tool["id"]] = tbtn
@@ -310,7 +344,9 @@ class MainWindow(QMainWindow):
     def _select_tool(self, tool_id: str) -> None:
         self.current_tool_id = tool_id
         for tid, btn in self.tool_buttons.items():
-            btn.setProperty("active", tid == tool_id)
+            active = tid == tool_id
+            btn.setProperty("active", active)
+            btn.setIcon(get_icon(tid, "#FFFFFF" if active else "#4B5563", 15))
             btn.style().unpolish(btn)
             btn.style().polish(btn)
 
