@@ -417,6 +417,10 @@ def get_builtin_sources() -> List[MirrorSource]:
         MirrorSource(id="rpm-nju", tool="rpm", name="南京大学 NJU", url="https://mirror.nju.edu.cn", extra={"rpm_prefix": {"rocky": "rocky", "almalinux": "almalinux", "centos": "centos-vault", "openeuler": "openeuler"}}),
         MirrorSource(id="rpm-zju", tool="rpm", name="浙江大学 ZJU", url="https://mirrors.zju.edu.cn", extra={"rpm_prefix": {"rocky": "rocky", "almalinux": "almalinux", "centos": "centos-vault", "openeuler": "openeuler"}}),
         MirrorSource(id="rpm-lzu", tool="rpm", name="兰州大学 LZU", url="https://mirror.lzu.edu.cn", extra={"rpm_prefix": {"rocky": "rocky", "almalinux": "almalinux", "centos": "centos-vault", "openeuler": "openeuler"}}),
+        MirrorSource(id="rpm-openeuler-official", tool="rpm", name="openEuler 官方源", url="https://repo.openeuler.org", extra={"only_distros": ["openEuler"], "rpm_prefix": {"openeuler": ""}}, note="openEuler 官方镜像（支持 x86_64 / aarch64）"),
+        MirrorSource(id="rpm-kylin-official", tool="rpm", name="银河麒麟官方源 (cs2c)", url="https://update.cs2c.com.cn", extra={"only_distros": ["银河麒麟", "Kylin"]}, note="银河麒麟服务器版 V10 官方源（支持 x86_64 / aarch64）"),
+        MirrorSource(id="rpm-anolis-official", tool="rpm", name="龙蜥 Anolis 官方源", url="https://mirrors.openanolis.cn", extra={"only_distros": ["龙蜥", "Anolis"], "rpm_prefix": {"anolis": "anolis"}}, note="OpenAnolis 官方镜像"),
+        MirrorSource(id="rpm-opencloudos-official", tool="rpm", name="OpenCloudOS 官方源", url="https://mirrors.opencloudos.tech", extra={"only_distros": ["OpenCloudOS"], "rpm_prefix": {"opencloudos": "opencloudos"}}, note="OpenCloudOS 官方镜像"),
 
         # ================= APT (Ubuntu / Debian) (12 个) =================
         MirrorSource(id="apt-aliyun", tool="apt", name="阿里云镜像站", url="https://mirrors.aliyun.com"),
@@ -430,7 +434,8 @@ def get_builtin_sources() -> List[MirrorSource]:
         MirrorSource(id="apt-sjtu", tool="apt", name="上海交大 SJTU", url="https://mirror.sjtu.edu.cn"),
         MirrorSource(id="apt-nju", tool="apt", name="南京大学 NJU", url="https://mirror.nju.edu.cn"),
         MirrorSource(id="apt-zju", tool="apt", name="浙江大学 ZJU", url="https://mirrors.zju.edu.cn"),
-        MirrorSource(id="apt-official", tool="apt", name="官方归档源", url="http://archive.ubuntu.com", extra={"debian_url": "http://deb.debian.org"}),
+        MirrorSource(id="apt-official", tool="apt", name="官方归档源", url="http://archive.ubuntu.com", extra={"debian_url": "http://deb.debian.org", "openkylin_url": "http://archive.build.openkylin.top"}),
+        MirrorSource(id="apt-openkylin-official", tool="apt", name="openKylin 开放麒麟官方", url="http://archive.build.openkylin.top", extra={"only_distros": ["openKylin"], "openkylin_url": "http://archive.build.openkylin.top"}, note="开放麒麟社区官方源"),
 
         # ================= GitHub Release / Raw 加速 (16 个) =================
         MirrorSource(id="gh-ghproxy-net", tool="github", name="ghproxy.net", url="https://ghproxy.net/", note="常用前缀代理"),

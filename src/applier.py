@@ -181,14 +181,76 @@ yum clean all && yum makecache
 """
         return "/etc/yum.repos.d/CentOS-Base.repo", script
 
-    # openEuler 22.03
-    p = prefixes.get("openeuler", "openeuler")
-    script = f"""set -e
+    if "openEuler" in distro:
+        ver_dir = "openEuler-24.03-LTS" if "24.03" in distro else "openEuler-22.03-LTS-SP3"
+        p = prefixes.get("openeuler", "openeuler")
+        repo_base = f"{base}/{p}" if p else base
+        repo = f"""[OS]
+name={ver_dir} - OS - {source.name}
+baseurl={repo_base}/{ver_dir}/OS/$basearch/
+enabled=1
+gpgcheck=0
+
+[everything]
+name={ver_dir} - everything - {source.name}
+baseurl={repo_base}/{ver_dir}/everything/$basearch/
+enabled=1
+gpgcheck=0
+
+[update]
+name={ver_dir} - update - {source.name}
+baseurl={repo_base}/{ver_dir}/update/$basearch/
+enabled=1
+gpgcheck=0
+"""
+        script = f"""set -e
 cp -a /etc/yum.repos.d/openEuler.repo /etc/yum.repos.d/openEuler.repo.bak.$(date +%Y%m%d%H%M%S) 2>/dev/null || true
-sed -i 's|http://repo.openeuler.org|{base}/{p}|g; s|https://repo.openeuler.org|{base}/{p}|g' /etc/yum.repos.d/openEuler.repo
+cat <<'EOF' > /etc/yum.repos.d/openEuler.repo
+{repo}EOF
 dnf clean all && dnf makecache
 """
-    return "/etc/yum.repos.d/openEuler.repo", script
+        return "/etc/yum.repos.d/openEuler.repo", script
+
+    if "银河麒麟" in distro or "Kylin" in distro:
+        repo = f"""[ks10-adv-os]
+name=Kylin Linux Advanced Server 10 SP3 - OS - {source.name}
+baseurl={base}/NS/V10/V10SP3/os/adv/lic/base/$basearch/
+gpgcheck=0
+enabled=1
+
+[ks10-adv-updates]
+name=Kylin Linux Advanced Server 10 SP3 - Updates - {source.name}
+baseurl={base}/NS/V10/V10SP3/os/adv/lic/updates/$basearch/
+gpgcheck=0
+enabled=1
+"""
+        script = f"""set -e
+cp -a /etc/yum.repos.d/kylin_*.repo /etc/yum.repos.d/kylin.repo.bak.$(date +%Y%m%d%H%M%S) 2>/dev/null || true
+cat <<'EOF' > /etc/yum.repos.d/kylin_mirror_pilot.repo
+{repo}EOF
+yum clean all && yum makecache
+"""
+        return "/etc/yum.repos.d/kylin_mirror_pilot.repo", script
+
+    if "龙蜥" in distro or "Anolis" in distro:
+        p = prefixes.get("anolis", "anolis")
+        script = f"""set -e
+mkdir -p /etc/yum.repos.d/bak.$(date +%Y%m%d%H%M%S)
+cp -a /etc/yum.repos.d/AnolisOS-*.repo /etc/yum.repos.d/bak.$(date +%Y%m%d%H%M%S)/ 2>/dev/null || true
+sed -i.bak 's|https\\?://mirrors\\.openanolis\\.cn/anolis|{base}/{p}|g' /etc/yum.repos.d/AnolisOS-*.repo
+dnf clean all && dnf makecache
+"""
+        return "/etc/yum.repos.d/AnolisOS-*.repo", script
+
+    # OpenCloudOS 9
+    p = prefixes.get("opencloudos", "opencloudos")
+    script = f"""set -e
+mkdir -p /etc/yum.repos.d/bak.$(date +%Y%m%d%H%M%S)
+cp -a /etc/yum.repos.d/OpenCloudOS*.repo /etc/yum.repos.d/bak.$(date +%Y%m%d%H%M%S)/ 2>/dev/null || true
+sed -i.bak 's|https\\?://mirrors\\.opencloudos\\.tech/opencloudos|{base}/{p}|g' /etc/yum.repos.d/OpenCloudOS*.repo
+dnf clean all && dnf makecache
+"""
+    return "/etc/yum.repos.d/OpenCloudOS*.repo", script
 
 
 def _build_apt_script(source: MirrorSource, distro: str) -> Tuple[str, str, str]:
@@ -221,6 +283,20 @@ apt-get update
 deb {base}/ubuntu/ {codename}-updates main restricted universe multiverse
 deb {base}/ubuntu/ {codename}-backports main restricted universe multiverse
 deb {base}/ubuntu/ {codename}-security main restricted universe multiverse
+"""
+        script = f"""set -e
+cp -a /etc/apt/sources.list /etc/apt/sources.list.bak.$(date +%Y%m%d%H%M%S) 2>/dev/null || true
+cat <<'EOF' > /etc/apt/sources.list
+{content}EOF
+apt-get update
+"""
+        return "/etc/apt/sources.list", content, script
+
+    if "openKylin" in distro:
+        ok_base = source.extra.get("openkylin_url", base).rstrip("/")
+        content = f"""deb {ok_base}/openkylin/ {codename} main cross pty
+deb {ok_base}/openkylin/ {codename}-security main cross pty
+deb {ok_base}/openkylin/ {codename}-updates main cross pty
 """
         script = f"""set -e
 cp -a /etc/apt/sources.list /etc/apt/sources.list.bak.$(date +%Y%m%d%H%M%S) 2>/dev/null || true

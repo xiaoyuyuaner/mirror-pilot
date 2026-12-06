@@ -40,8 +40,8 @@
 | **后端构建** | **Maven / Gradle** | 3 次延迟 + 真实下载 jar + 同步版本号校验 | 自动备份并写入 `~/.m2/settings.xml` / `~/.gradle/init.d/` |
 | | **Go** | 测试 `GOPROXY` 模块 zip 拉取速度与最新版本 | 一键执行 `go env -w GOPROXY=...` |
 | | **Cargo (Rust)** | 探测 crates.io Sparse Index `config.json` | 自动备份并写入 `~/.cargo/config.toml`（Sparse 极速协议） |
-| **系统源** | **RPM / YUM / DNF** | 支持 Rocky 8/9、AlmaLinux 9、CentOS 7、openEuler 22.03 | 自动备份 `.repo` 并更新源 + `clean all && makecache` |
-| | **APT** | 支持 Ubuntu 20.04/22.04/24.04、Debian 11/12 | 自动备份并写入 `sources.list` / `ubuntu.sources` + `apt-get update` |
+| **系统源** | **RPM / YUM / DNF** | 支持 Rocky 8/9、AlmaLinux 9、CentOS 7、**openEuler 24.03/22.03、银河麒麟 V10 SP3、龙蜥 Anolis、OpenCloudOS** | 自动备份 `.repo`（支持 `x86_64` / `aarch64`）并更新源 + `makecache` |
+| | **APT** | 支持 Ubuntu 20.04/22.04/24.04、Debian 11/12、**开放麒麟 openKylin 2.0/1.0** | 自动备份并写入 `sources.list` / `ubuntu.sources` + `apt-get update` |
 | | **Homebrew** | 探测 macOS / Linux Bottles API `formula.jws.json` | 自动写入 `~/.zshrc` / `~/.bashrc` 加速环境变量 |
 | **通用下载** | **GitHub 加速** | 探测 Release / Raw 代理站存活与真实下载速率 | **内置 GitHub 极速下载器**：粘贴链接自动转换最快代理，支持本机带进度条下载、复制 `curl` 或 SSH 远程下载 |
 

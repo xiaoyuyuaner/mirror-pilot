@@ -56,8 +56,11 @@ def resolve_urls(source: MirrorSource, sub_option: str = "") -> Tuple[str, str, 
         return mapped_url, image_ref, "registry_v2"
 
     if tool == "rpm":
-        prefixes = source.extra.get("rpm_prefix", {})
+        only_distros = source.extra.get("only_distros")
         opt = sub_option or "Rocky Linux 9"
+        if only_distros and not any(k in opt for k in only_distros):
+            return "", "", "unsupported"
+        prefixes = source.extra.get("rpm_prefix", {})
         if "Rocky Linux 9" in opt:
             p = prefixes.get("rocky", "rocky")
             u = f"{base}/{p}/9/BaseOS/x86_64/os/repodata/repomd.xml"
@@ -70,18 +73,39 @@ def resolve_urls(source: MirrorSource, sub_option: str = "") -> Tuple[str, str, 
         elif "CentOS 7" in opt:
             p = prefixes.get("centos", "centos-vault")
             u = f"{base}/{p}/7.9.2009/os/x86_64/repodata/repomd.xml"
-        else:  # openEuler
+        elif "openEuler 24.03" in opt:
             p = prefixes.get("openeuler", "openeuler")
-            u = f"{base}/{p}/openEuler-22.03-LTS-SP3/OS/x86_64/repodata/repomd.xml"
+            sub = f"{p}/" if p else ""
+            u = f"{base}/{sub}openEuler-24.03-LTS/OS/x86_64/repodata/repomd.xml"
+        elif "openEuler" in opt:
+            p = prefixes.get("openeuler", "openeuler")
+            sub = f"{p}/" if p else ""
+            u = f"{base}/{sub}openEuler-22.03-LTS-SP3/OS/x86_64/repodata/repomd.xml"
+        elif "银河麒麟" in opt or "Kylin" in opt:
+            if "cs2c.com.cn" in base:
+                u = f"{base}/NS/V10/V10SP3/os/adv/lic/base/x86_64/repodata/repomd.xml"
+            else:
+                return "", "", "unsupported"
+        elif "龙蜥" in opt or "Anolis" in opt:
+            p = prefixes.get("anolis", "anolis")
+            u = f"{base}/{p}/8/BaseOS/x86_64/os/repodata/repomd.xml"
+        else:  # OpenCloudOS 9
+            p = prefixes.get("opencloudos", "opencloudos")
+            u = f"{base}/{p}/9/BaseOS/x86_64/os/repodata/repomd.xml"
         return u, u, "http"
 
     if tool == "apt":
+        only_distros = source.extra.get("only_distros")
         opt = sub_option or "Ubuntu 24.04 (noble)"
+        if only_distros and not any(k in opt for k in only_distros):
+            return "", "", "unsupported"
+        codename = opt.split("(")[1].rstrip(")") if "(" in opt else "noble"
         if "Ubuntu" in opt:
-            codename = opt.split("(")[1].rstrip(")") if "(" in opt else "noble"
             u = f"{base}/ubuntu/dists/{codename}/InRelease"
+        elif "openKylin" in opt:
+            ok_base = source.extra.get("openkylin_url", base).rstrip("/")
+            u = f"{ok_base}/openkylin/dists/{codename}/InRelease"
         else:
-            codename = opt.split("(")[1].rstrip(")") if "(" in opt else "bookworm"
             deb_base = source.extra.get("debian_url", base).rstrip("/")
             u = f"{deb_base}/debian/dists/{codename}/InRelease"
         return u, u, "http"
@@ -186,7 +210,9 @@ def _extract_sync_info(tool: str, body: str) -> str:
     return "✓ 正常"
 
 
-def _test_registry_v2_local(source: MirrorSource, base_with_path: str, image_ref: str) -> SpeedResult:
+def _test_registry_v2_local(
+    source: MirrorSource, base_with_path: str, image_ref: str, bypass_proxy: bool = True
+) -> SpeedResult:
     """真实测试 Docker/K8s Registry v2 连通性、延迟与 blob 下载速率."""
     # 分离 scheme+host 和 repository prefix
     m = re.match(r"^(https?://[^/]+)(/.*)?$", base_with_path.rstrip("/"))
@@ -205,7 +231,12 @@ def _test_registry_v2_local(source: MirrorSource, base_with_path: str, image_ref
     latencies: List[float] = []
     auth_header = ""
 
-    with httpx.Client(timeout=DEFAULT_TIMEOUT, follow_redirects=True, headers={"User-Agent": USER_AGENT}) as client:
+    with httpx.Client(
+        timeout=DEFAULT_TIMEOUT,
+        follow_redirects=True,
+        trust_env=not bypass_proxy,
+        headers={"User-Agent": USER_AGENT},
+    ) as client:
         for _ in range(3):
             t0 = time.perf_counter()
             try:
@@ -335,13 +366,20 @@ def _test_registry_v2_local(source: MirrorSource, base_with_path: str, image_ref
         )
 
 
-def _test_http_local(source: MirrorSource, probe_url: str, download_url: str) -> SpeedResult:
+def _test_http_local(
+    source: MirrorSource, probe_url: str, download_url: str, bypass_proxy: bool = True
+) -> SpeedResult:
     """标准 HTTP 镜像源 3 次延迟探测 + 真实流式下载测速."""
     latencies: List[float] = []
     sync_body = ""
     last_err = ""
 
-    with httpx.Client(timeout=DEFAULT_TIMEOUT, follow_redirects=True, headers={"User-Agent": USER_AGENT}) as client:
+    with httpx.Client(
+        timeout=DEFAULT_TIMEOUT,
+        follow_redirects=True,
+        trust_env=not bypass_proxy,
+        headers={"User-Agent": USER_AGENT},
+    ) as client:
         for i in range(3):
             t0 = time.perf_counter()
             try:
@@ -400,19 +438,21 @@ def _test_http_local(source: MirrorSource, probe_url: str, download_url: str) ->
         )
 
 
-def test_single_source_local(source: MirrorSource, sub_option: str = "") -> SpeedResult:
+def test_single_source_local(
+    source: MirrorSource, sub_option: str = "", bypass_proxy: bool = True
+) -> SpeedResult:
     probe_url, download_url, mode = resolve_urls(source, sub_option)
     if mode == "unsupported":
         return SpeedResult(
             source_id=source.id,
             ok=False,
-            sync_info="不支持此上游",
-            error="当前源不包含该上游映射",
+            sync_info="不支持此项",
+            error="当前源不包含该发行版/上游映射",
             tested_at=time.time(),
         )
     if mode == "registry_v2":
-        return _test_registry_v2_local(source, probe_url, download_url)
-    return _test_http_local(source, probe_url, download_url)
+        return _test_registry_v2_local(source, probe_url, download_url, bypass_proxy=bypass_proxy)
+    return _test_http_local(source, probe_url, download_url, bypass_proxy=bypass_proxy)
 
 
 def compute_rankings(results: Dict[str, SpeedResult]) -> Dict[str, SpeedResult]:
@@ -606,6 +646,7 @@ def run_speedtest(
     host: TargetHost,
     sub_option: str = "",
     on_progress: Optional[Callable[[SpeedResult], None]] = None,
+    bypass_proxy: bool = True,
 ) -> Dict[str, SpeedResult]:
     """根据执行目标（本机或 SSH 远程 Linux）并发执行测速并计算综合排名."""
     results: Dict[str, SpeedResult] = {}
@@ -613,7 +654,7 @@ def run_speedtest(
     if host.is_local:
         with ThreadPoolExecutor(max_workers=6) as pool:
             future_map = {
-                pool.submit(test_single_source_local, src, sub_option): src
+                pool.submit(test_single_source_local, src, sub_option, bypass_proxy): src
                 for src in sources
             }
             for fut in as_completed(future_map):

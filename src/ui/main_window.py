@@ -35,7 +35,7 @@ from src.ui.dialogs import (
     SubscriptionUpdateDialog,
 )
 from src.ui.icons import get_app_icon, get_icon
-from src.ui.workers import SpeedTestWorker
+from src.ui.workers import AppVersionCheckWorker, SpeedTestWorker
 
 CIRCLED_NUMS = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩", "⑪", "⑫"]
 
@@ -64,6 +64,7 @@ class MainWindow(QMainWindow):
         self.current_results: Dict[str, SpeedResult] = {}
         self.displayed_sources: List[MirrorSource] = []
         self._speed_worker: Optional[SpeedTestWorker] = None
+        self._ver_worker: Optional[AppVersionCheckWorker] = None
 
         self.eco_buttons: Dict[str, QPushButton] = {}
         self.tool_buttons: Dict[str, QPushButton] = {}
@@ -76,6 +77,7 @@ class MainWindow(QMainWindow):
         self._build_ui()
         self._refresh_hosts_combo()
         self._select_ecosystem(self.current_eco_id, self.current_tool_id)
+        self._check_app_update_async()
 
     def _build_ui(self) -> None:
         central = QWidget()
@@ -191,6 +193,11 @@ class MainWindow(QMainWindow):
         t_header.addWidget(self.rule_hint_lbl)
         t_header.addStretch()
 
+        self.bypass_proxy_chk = QCheckBox("直连测速(忽略代理)")
+        self.bypass_proxy_chk.setChecked(True)
+        self.bypass_proxy_chk.setToolTip("本机测速时忽略系统代理/VPN，防止测速结果失真")
+        t_header.addWidget(self.bypass_proxy_chk)
+
         self.only_ok_chk = QCheckBox("仅看可用源")
         self.only_ok_chk.toggled.connect(self._render_table)
         t_header.addWidget(self.only_ok_chk)
@@ -284,10 +291,11 @@ class MainWindow(QMainWindow):
 
         main_layout.addLayout(footer_row)
 
-        meta_lbl = QLabel(f"MirrorPilot v{__version__} · 支持本机 & SSH 远程 Linux 测速与一键配置")
-        meta_lbl.setObjectName("SubHint")
-        meta_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        main_layout.addWidget(meta_lbl)
+        self.meta_lbl = QLabel(f"MirrorPilot v{__version__} · 支持本机 & SSH 远程 Linux 测速与一键配置")
+        self.meta_lbl.setObjectName("SubHint")
+        self.meta_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.meta_lbl.setOpenExternalLinks(True)
+        main_layout.addWidget(self.meta_lbl)
 
     # ================= 状态切换 =================
     def _refresh_hosts_combo(self) -> None:
@@ -511,6 +519,7 @@ class MainWindow(QMainWindow):
             sources=sources,
             host=self.current_host,
             sub_option=self._current_sub_option(),
+            bypass_proxy=self.bypass_proxy_chk.isChecked(),
             parent=self,
         )
         self._speed_worker.progress.connect(self._on_speed_progress)
@@ -623,3 +632,15 @@ class MainWindow(QMainWindow):
         if reply == QMessageBox.StandardButton.Yes:
             self.storage.disable_sources(failed_ids)
             self._load_tool_view()
+
+    def _check_app_update_async(self) -> None:
+        self._ver_worker = AppVersionCheckWorker(__version__, self)
+        self._ver_worker.update_available.connect(self._on_new_version)
+        self._ver_worker.start()
+
+    def _on_new_version(self, tag: str, url: str) -> None:
+        self.meta_lbl.setText(
+            f"MirrorPilot v{__version__} · "
+            f'<a href="{url}" style="color:#2563EB; font-weight:600; text-decoration:none;">'
+            f"发现新版本 {tag} · 点击前往下载 →</a>"
+        )

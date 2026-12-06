@@ -11,7 +11,7 @@ from src.models import MirrorSource, SpeedResult, SubscriptionFeed, TargetHost
 from src.speedtest import run_speedtest
 from src.ssh_client import SSHClientWrapper
 from src.storage import ConfigStorage
-from src.updater import FeedUpdateReport, sync_subscriptions
+from src.updater import FeedUpdateReport, check_latest_release, sync_subscriptions
 
 
 class SpeedTestWorker(QThread):
@@ -24,12 +24,14 @@ class SpeedTestWorker(QThread):
         sources: List[MirrorSource],
         host: TargetHost,
         sub_option: str = "",
+        bypass_proxy: bool = True,
         parent=None,
     ) -> None:
         super().__init__(parent)
         self.sources = sources
         self.host = host
         self.sub_option = sub_option
+        self.bypass_proxy = bypass_proxy
 
     def run(self) -> None:
         try:
@@ -38,6 +40,7 @@ class SpeedTestWorker(QThread):
                 host=self.host,
                 sub_option=self.sub_option,
                 on_progress=lambda r: self.progress.emit(r),
+                bypass_proxy=self.bypass_proxy,
             )
             self.finished_all.emit(results)
         except Exception as exc:
@@ -149,3 +152,16 @@ class SubscriptionUpdateWorker(QThread):
             self.finished_reports.emit(reports)
         except Exception as exc:
             self.failed.emit(str(exc))
+
+
+class AppVersionCheckWorker(QThread):
+    update_available = Signal(str, str)  # latest_tag, html_url
+
+    def __init__(self, current_version: str, parent=None) -> None:
+        super().__init__(parent)
+        self.current_version = current_version
+
+    def run(self) -> None:
+        info = check_latest_release(self.current_version)
+        if info:
+            self.update_available.emit(info[0], info[1])

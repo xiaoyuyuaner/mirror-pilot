@@ -284,3 +284,26 @@ def sync_subscriptions(
                 )
             )
     return reports
+
+
+def _parse_semver(tag: str) -> Tuple[int, ...]:
+    nums = re.findall(r"\d+", tag)
+    return tuple(int(n) for n in nums[:3]) if nums else (0,)
+
+
+def check_latest_release(current_version: str, repo: str = "xiaoyuyuaner/mirror-pilot") -> Optional[Tuple[str, str]]:
+    """检查 GitHub Releases 最新版本；若有新版本返回 (latest_tag, html_url)，否则返回 None."""
+    api_url = f"https://api.github.com/repos/{repo}/releases/latest"
+    try:
+        with httpx.Client(timeout=5.0, follow_redirects=True, headers={"User-Agent": USER_AGENT}) as client:
+            resp = client.get(api_url)
+            if resp.status_code != 200:
+                return None
+            data = resp.json()
+            tag = (data.get("tag_name") or "").strip()
+            html_url = (data.get("html_url") or f"https://github.com/{repo}/releases").strip()
+            if tag and _parse_semver(tag) > _parse_semver(current_version):
+                return tag, html_url
+    except Exception:
+        return None
+    return None
