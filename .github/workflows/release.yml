@@ -22,11 +22,11 @@ jobs:
             mode: both
             artifact: dist/MirrorPilot-win64-*
           - label: macOS-AppleSilicon-arm64
-            os: macos-14
+            os: macos-15
             mode: onedir
             artifact: dist/MirrorPilot-macos-arm64.zip
           - label: macOS-Intel-x86_64
-            os: macos-13
+            os: macos-15-intel
             mode: onedir
             artifact: dist/MirrorPilot-macos-x86_64.zip
           - label: Linux-x86_64
