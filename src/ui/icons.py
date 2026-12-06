@@ -333,6 +333,48 @@ def get_icon(name: str, color: str = "#374151", size: int = 16) -> QIcon:
         p.drawEllipse(QPointF(12, 12), 7.8, 7.8)
         p.drawLine(QPointF(6.8, 6.8), QPointF(17.2, 17.2))
 
+    elif name in ("python_ai", "pip", "uv", "conda"):
+        # Python / AI 双蛇/菱形分子风格
+        p.drawRoundedRect(QRectF(4.5, 4.5, 9, 7), 3, 3)
+        p.drawRoundedRect(QRectF(10.5, 12.5, 9, 7), 3, 3)
+        p.setBrush(c)
+        p.drawEllipse(QPointF(7.5, 7.5), 0.9, 0.9)
+        p.drawEllipse(QPointF(16.5, 16.5), 0.9, 0.9)
+
+    elif name == "huggingface":
+        # 笑脸/模型节点
+        p.drawEllipse(QPointF(12, 12), 8, 8)
+        p.setBrush(c)
+        p.drawEllipse(QPointF(9.2, 10), 1.0, 1.0)
+        p.drawEllipse(QPointF(14.8, 10), 1.0, 1.0)
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.drawArc(QRectF(8.5, 10, 7, 6), 200 * 16, 140 * 16)
+
+    elif name in ("frontend", "npm", "pnpm", "yarn"):
+        # 六边形 Node / JS 徽章
+        pts = [QPointF(12 + 8 * math.cos(math.radians(i * 60 - 90)), 12 + 8 * math.sin(math.radians(i * 60 - 90))) for i in range(6)]
+        hp = QPainterPath(pts[0])
+        for pt in pts[1:]:
+            hp.lineTo(pt)
+        hp.closeSubpath()
+        p.drawPath(hp)
+        p.drawLine(QPointF(9, 15), QPointF(9, 9))
+        p.drawLine(QPointF(9, 9), QPointF(15, 15))
+        p.drawLine(QPointF(15, 15), QPointF(15, 9))
+
+    elif name == "cargo":
+        # Rust 齿轮箱
+        p.drawRoundedRect(QRectF(4.5, 6, 15, 12), 2, 2)
+        p.drawLine(QPointF(4.5, 10), QPointF(19.5, 10))
+        p.drawLine(QPointF(9.5, 10), QPointF(9.5, 18))
+        p.drawLine(QPointF(14.5, 10), QPointF(14.5, 18))
+
+    elif name == "homebrew":
+        # 啤酒杯图标
+        p.drawRoundedRect(QRectF(5.5, 7, 10.5, 12.5), 1.8, 1.8)
+        p.drawArc(QRectF(14, 9.5, 5, 6.5), -90 * 16, 180 * 16)
+        p.drawLine(QPointF(6.5, 5.2), QPointF(15, 5.2))
+
     p.end()
     pm.setDevicePixelRatio(dpr)
     icon = QIcon(pm)

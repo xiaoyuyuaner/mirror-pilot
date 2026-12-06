@@ -94,6 +94,34 @@ def resolve_urls(source: MirrorSource, sub_option: str = "") -> Tuple[str, str, 
         dl = f"{prefix}{GITHUB_DOWNLOAD_TARGET}"
         return probe, dl, "http"
 
+    if tool in ("pip", "uv"):
+        probe = f"{base}/pip/"
+        # 用 pip simple 页面测速并在解析中提取最新 wheel 下载测速
+        return probe, probe, "http"
+
+    if tool == "conda":
+        u = f"{base}/pkgs/main/linux-64/current_repodata.json"
+        return u, u, "http"
+
+    if tool == "huggingface":
+        probe = f"{base}/gpt2/raw/main/config.json"
+        dl = f"{base}/gpt2/resolve/main/vocab.json"
+        return probe, dl, "http"
+
+    if tool in ("npm", "pnpm", "yarn"):
+        probe = f"{base}/npm/latest"
+        dl = f"{base}/webpack/-/webpack-5.95.0.tgz"
+        return probe, dl, "http"
+
+    if tool == "cargo":
+        u = f"{base}/config.json"
+        return u, u, "http"
+
+    if tool == "homebrew":
+        api = source.extra.get("api_domain", f"{base}/api").rstrip("/")
+        u = source.probe_url or f"{api}/formula.jws.json"
+        return u, source.download_url or u, "http"
+
     probe = source.probe_url or base
     dl = source.download_url or probe
     return probe, dl, "http"
@@ -131,6 +159,30 @@ def _extract_sync_info(tool: str, body: str) -> str:
     elif tool == "helm":
         if "entries:" in body or "apiVersion:" in body:
             return "✓ 索引正常"
+    elif tool in ("pip", "uv"):
+        vers = re.findall(r"pip-([0-9]+\.[0-9]+(?:\.[0-9]+)?)-py3-none-any\.whl", body)
+        if vers:
+            return f"✓ {vers[-1]}"
+        return "✓ 索引正常"
+    elif tool in ("npm", "pnpm", "yarn"):
+        try:
+            data = json.loads(body)
+            if "version" in data:
+                return f"✓ {data['version']}"
+        except Exception:
+            pass
+    elif tool == "cargo":
+        if '"dl"' in body:
+            return "✓ Sparse 正常"
+    elif tool == "conda":
+        if '"packages"' in body or '"info"' in body:
+            return "✓ 索引正常"
+    elif tool == "huggingface":
+        if '"model_type"' in body or '"vocab_size"' in body:
+            return "✓ 可拉取"
+    elif tool == "homebrew":
+        if '"payload"' in body or '"signatures"' in body:
+            return "✓ API 正常"
     return "✓ 正常"
 
 
@@ -298,7 +350,15 @@ def _test_http_local(source: MirrorSource, probe_url: str, download_url: str) ->
                 if 200 <= resp.status_code < 400:
                     latencies.append(elapsed)
                     if i == 0:
-                        sync_body = resp.text[:4096]
+                        if source.tool in ("pip", "uv"):
+                            sync_body = resp.text[-16384:]
+                            # 解析最新 pip wheel 下载链接用于真实吞吐测速
+                            whls = re.findall(r'href="([^"]*pip-[0-9]+\.[0-9]+(?:\.[0-9]+)?-py3-none-any\.whl[^"]*)"', sync_body)
+                            if whls:
+                                href = whls[-1].split("#")[0]
+                                download_url = str(resp.url.join(href))
+                        else:
+                            sync_body = resp.text[:4096]
                 else:
                     last_err = f"HTTP {resp.status_code}"
             except Exception as exc:

@@ -27,25 +27,46 @@ ECOSYSTEMS: List[Dict[str, Any]] = [
         ],
     },
     {
+        "id": "python_ai",
+        "name": "Python / AI",
+        "tools": [
+            {"id": "pip", "name": "pip", "desc": "PyPI 镜像源测速、版本同步检测与 pip.ini 一键切换"},
+            {"id": "uv", "name": "uv", "desc": "uv 极速包管理器 PyPI 镜像源测速与 uv.toml 配置"},
+            {"id": "conda", "name": "Conda", "desc": "Anaconda / Miniconda 镜像测速与 .condarc 一键生成"},
+            {"id": "huggingface", "name": "HuggingFace", "desc": "HF 模型站加速测速与 HF_ENDPOINT 一键配置"},
+        ],
+    },
+    {
+        "id": "frontend",
+        "name": "前端 Node",
+        "tools": [
+            {"id": "npm", "name": "npm", "desc": "npm 镜像源测速、同步检测与 registry 一键切换"},
+            {"id": "pnpm", "name": "pnpm", "desc": "pnpm 镜像源测速与 registry 一键切换"},
+            {"id": "yarn", "name": "yarn", "desc": "yarn 镜像源测速与 registry 一键切换"},
+        ],
+    },
+    {
         "id": "backend",
-        "name": "后端与构建",
+        "name": "后端构建",
         "tools": [
             {"id": "maven", "name": "Maven", "desc": "Maven 中央仓库镜像测速与 settings.xml 一键切换"},
             {"id": "gradle", "name": "Gradle", "desc": "Gradle 仓库镜像测速与 init.d 全局镜像配置"},
             {"id": "go", "name": "Go", "desc": "GOPROXY 模块代理测速与 go env 一键切换"},
+            {"id": "cargo", "name": "Cargo (Rust)", "desc": "crates.io Sparse 镜像测速与 config.toml 一键配置"},
         ],
     },
     {
         "id": "linux",
-        "name": "Linux 系统源",
+        "name": "系统源",
         "tools": [
             {"id": "rpm", "name": "RPM / YUM", "desc": "YUM / DNF 镜像源测速与 .repo 配置生成/切换"},
             {"id": "apt", "name": "APT", "desc": "Ubuntu / Debian APT 源测速与 sources.list 切换"},
+            {"id": "homebrew", "name": "Homebrew", "desc": "macOS / Linux Homebrew Bottles 镜像测速与配置"},
         ],
     },
     {
         "id": "download",
-        "name": "通用下载",
+        "name": "GitHub",
         "tools": [
             {"id": "github", "name": "GitHub 加速", "desc": "GitHub Release / Raw 代理站存活测速与极速下载"},
         ],
@@ -71,6 +92,48 @@ TOOL_META: Dict[str, Dict[str, Any]] = {
         "sub_option_label": "仓库名",
         "sub_options": ["stable / bitnami", "自定义 repo"],
     },
+    "pip": {
+        "name": "pip",
+        "probe_label": "探测 pip 索引并下载 wheel",
+        "sub_option_label": "范围",
+        "sub_options": ["用户级 (pip.ini / pip.conf)"],
+    },
+    "uv": {
+        "name": "uv",
+        "probe_label": "探测 PyPI 索引并下载 wheel",
+        "sub_option_label": "范围",
+        "sub_options": ["用户级 (uv.toml)"],
+    },
+    "conda": {
+        "name": "Conda",
+        "probe_label": "下载 current_repodata.json",
+        "sub_option_label": "范围",
+        "sub_options": ["用户级 (~/.condarc)"],
+    },
+    "huggingface": {
+        "name": "HuggingFace",
+        "probe_label": "下载模型 config / vocab",
+        "sub_option_label": "方式",
+        "sub_options": ["环境变量 (HF_ENDPOINT)"],
+    },
+    "npm": {
+        "name": "npm",
+        "probe_label": "探测 npm 版本并下载 tarball",
+        "sub_option_label": "范围",
+        "sub_options": ["用户级 (~/.npmrc)"],
+    },
+    "pnpm": {
+        "name": "pnpm",
+        "probe_label": "探测 npm 版本并下载 tarball",
+        "sub_option_label": "范围",
+        "sub_options": ["用户级 (~/.npmrc)"],
+    },
+    "yarn": {
+        "name": "yarn",
+        "probe_label": "探测 npm 版本并下载 tarball",
+        "sub_option_label": "范围",
+        "sub_options": ["用户级 (yarn config)"],
+    },
     "maven": {
         "name": "Maven",
         "probe_label": "下载 spring-core / slf4j jar",
@@ -89,6 +152,12 @@ TOOL_META: Dict[str, Dict[str, Any]] = {
         "sub_option_label": "范围",
         "sub_options": ["用户级 (go env -w)"],
     },
+    "cargo": {
+        "name": "Cargo (Rust)",
+        "probe_label": "探测 sparse index 配置",
+        "sub_option_label": "范围",
+        "sub_options": ["用户级 (~/.cargo/config.toml)"],
+    },
     "rpm": {
         "name": "RPM / YUM",
         "probe_label": "下载 repomd.xml",
@@ -100,6 +169,12 @@ TOOL_META: Dict[str, Dict[str, Any]] = {
         "probe_label": "下载 InRelease 索引",
         "sub_option_label": "发行版",
         "sub_options": ["Ubuntu 24.04 (noble)", "Ubuntu 22.04 (jammy)", "Ubuntu 20.04 (focal)", "Debian 12 (bookworm)", "Debian 11 (bullseye)"],
+    },
+    "homebrew": {
+        "name": "Homebrew",
+        "probe_label": "下载 formula.jws.json API",
+        "sub_option_label": "Shell",
+        "sub_options": ["zsh (~/.zshrc)", "bash (~/.bashrc)"],
     },
     "github": {
         "name": "GitHub 加速",

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -9,8 +10,11 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Optional, Tuple
+from urllib.parse import urlparse
 
 IS_LINUX = sys.platform.startswith("linux")
+IS_WINDOWS = sys.platform.startswith("win")
+IS_MACOS = sys.platform == "darwin"
 
 from src.models import MirrorSource, TargetHost
 from src.ssh_client import SSHClientWrapper
@@ -469,6 +473,213 @@ cat <<'EOF' > ~/.gradle/init.d/mirror-pilot.gradle
             local_action="shell_script" if IS_LINUX else "script_only",
         )
 
+    if tool == "pip":
+        clean_url = source.url.rstrip("/")
+        host_name = urlparse(clean_url).netloc
+        content = f"[global]\nindex-url = {clean_url}\ntrusted-host = {host_name}\n"
+        if host.is_local and IS_WINDOWS:
+            appdata = Path(os.environ.get("APPDATA", str(Path.home() / "AppData" / "Roaming")))
+            local_path = appdata / "pip" / "pip.ini"
+        else:
+            local_path = Path.home() / ".config" / "pip" / "pip.conf"
+        script = f"""set -e
+mkdir -p ~/.config/pip
+cp -a ~/.config/pip/pip.conf ~/.config/pip/pip.conf.bak.$(date +%Y%m%d%H%M%S) 2>/dev/null || true
+cat <<'EOF' > ~/.config/pip/pip.conf
+{content}EOF
+"""
+        return ApplyPlan(
+            title=f"切换 pip 镜像源 ({source.name})",
+            summary=f"自动备份并写入 {local_path if host.is_local else '~/.config/pip/pip.conf'}",
+            target_path=str(local_path) if host.is_local else "~/.config/pip/pip.conf",
+            config_content=content,
+            shell_script=script,
+            needs_sudo=False,
+            can_apply_local=True,
+            local_action="write_file",
+        )
+
+    if tool == "uv":
+        clean_url = source.url.rstrip("/")
+        content = f'[[index]]\nurl = "{clean_url}"\ndefault = true\n'
+        if host.is_local and IS_WINDOWS:
+            appdata = Path(os.environ.get("APPDATA", str(Path.home() / "AppData" / "Roaming")))
+            local_path = appdata / "uv" / "uv.toml"
+        else:
+            local_path = Path.home() / ".config" / "uv" / "uv.toml"
+        script = f"""set -e
+mkdir -p ~/.config/uv
+cp -a ~/.config/uv/uv.toml ~/.config/uv/uv.toml.bak.$(date +%Y%m%d%H%M%S) 2>/dev/null || true
+cat <<'EOF' > ~/.config/uv/uv.toml
+{content}EOF
+"""
+        return ApplyPlan(
+            title=f"切换 uv 镜像源 ({source.name})",
+            summary=f"自动备份并写入 {local_path if host.is_local else '~/.config/uv/uv.toml'}",
+            target_path=str(local_path) if host.is_local else "~/.config/uv/uv.toml",
+            config_content=content,
+            shell_script=script,
+            needs_sudo=False,
+            can_apply_local=True,
+            local_action="write_file",
+        )
+
+    if tool == "conda":
+        clean_url = source.url.rstrip("/")
+        content = (
+            "channels:\n"
+            "  - defaults\n"
+            "show_channel_urls: true\n"
+            "default_channels:\n"
+            f"  - {clean_url}/pkgs/main\n"
+            f"  - {clean_url}/pkgs/r\n"
+            f"  - {clean_url}/pkgs/msys2\n"
+            "custom_channels:\n"
+            f"  conda-forge: {clean_url}/cloud\n"
+            f"  pytorch: {clean_url}/cloud\n"
+        )
+        local_path = Path.home() / ".condarc"
+        script = f"""set -e
+cp -a ~/.condarc ~/.condarc.bak.$(date +%Y%m%d%H%M%S) 2>/dev/null || true
+cat <<'EOF' > ~/.condarc
+{content}EOF
+conda clean -i -y 2>/dev/null || true
+"""
+        return ApplyPlan(
+            title=f"切换 Conda 镜像源 ({source.name})",
+            summary="自动备份并写入 ~/.condarc",
+            target_path=str(local_path) if host.is_local else "~/.condarc",
+            config_content=content,
+            shell_script=script,
+            needs_sudo=False,
+            can_apply_local=True,
+            local_action="write_file",
+        )
+
+    if tool == "huggingface":
+        clean_url = source.url.rstrip("/")
+        content = (
+            f"# Linux / macOS 临时或写入 ~/.bashrc / ~/.zshrc:\n"
+            f"export HF_ENDPOINT={clean_url}\n\n"
+            f"# Windows PowerShell:\n"
+            f"$env:HF_ENDPOINT = '{clean_url}'\n"
+            f"setx HF_ENDPOINT {clean_url}\n\n"
+            f"# 下载模型示例:\n"
+            f"huggingface-cli download --resume-download Qwen/Qwen2.5-7B-Instruct --local-dir ./qwen\n"
+        )
+        script = f"""set -e
+grep -v 'HF_ENDPOINT=' ~/.bashrc > ~/.bashrc.tmp 2>/dev/null || true
+mv ~/.bashrc.tmp ~/.bashrc 2>/dev/null || true
+echo 'export HF_ENDPOINT={clean_url}' >> ~/.bashrc
+echo "已写入 ~/.bashrc，请执行 source ~/.bashrc 立即生效"
+"""
+        return ApplyPlan(
+            title=f"配置 HuggingFace 镜像 ({source.name})",
+            summary=f"设置用户环境变量 HF_ENDPOINT={clean_url}",
+            target_path="环境变量 HF_ENDPOINT",
+            config_content=content,
+            shell_script=script,
+            needs_sudo=False,
+            can_apply_local=IS_WINDOWS or IS_LINUX,
+            local_action="command" if IS_WINDOWS else ("shell_script" if IS_LINUX else "script_only"),
+            local_command=["setx", "HF_ENDPOINT", clean_url] if IS_WINDOWS else [],
+        )
+
+    if tool in ("npm", "pnpm", "yarn"):
+        clean_url = source.url.rstrip("/") + "/"
+        if tool == "yarn":
+            cmd_str = f"yarn config set registry {clean_url}"
+            return ApplyPlan(
+                title=f"切换 yarn 镜像源 ({source.name})",
+                summary=f"执行 {cmd_str}",
+                target_path="yarn config",
+                config_content=cmd_str,
+                shell_script=cmd_str,
+                needs_sudo=False,
+                can_apply_local=True,
+                local_action="command",
+                local_command=["yarn", "config", "set", "registry", clean_url],
+            )
+        local_path = Path.home() / ".npmrc"
+        existing = local_path.read_text(encoding="utf-8", errors="ignore") if (host.is_local and local_path.exists()) else ""
+        lines = [ln for ln in existing.splitlines() if not ln.strip().startswith("registry=")]
+        lines.insert(0, f"registry={clean_url}")
+        content = "\n".join(lines).strip() + "\n"
+        script = f"""set -e
+cp -a ~/.npmrc ~/.npmrc.bak.$(date +%Y%m%d%H%M%S) 2>/dev/null || true
+{tool} config set registry {clean_url} 2>/dev/null || (grep -v '^registry=' ~/.npmrc 2>/dev/null > ~/.npmrc.tmp || true; echo 'registry={clean_url}' >> ~/.npmrc.tmp; mv ~/.npmrc.tmp ~/.npmrc)
+"""
+        return ApplyPlan(
+            title=f"切换 {tool} 镜像源 ({source.name})",
+            summary=f"自动备份并写入 ~/.npmrc (registry={clean_url})",
+            target_path=str(local_path) if host.is_local else "~/.npmrc",
+            config_content=content,
+            shell_script=script,
+            needs_sudo=False,
+            can_apply_local=True,
+            local_action="write_file",
+        )
+
+    if tool == "cargo":
+        clean_url = source.url.rstrip("/") + "/"
+        if "index.crates.io" in clean_url:
+            content = "# 已恢复使用 crates.io 官方默认源\n"
+        else:
+            content = (
+                "[source.crates-io]\n"
+                'replace-with = "mirror-pilot"\n\n'
+                "[source.mirror-pilot]\n"
+                f'registry = "sparse+{clean_url}"\n\n'
+                "[registries.mirror-pilot]\n"
+                f'index = "sparse+{clean_url}"\n'
+            )
+        local_path = Path.home() / ".cargo" / "config.toml"
+        script = f"""set -e
+mkdir -p ~/.cargo
+cp -a ~/.cargo/config.toml ~/.cargo/config.toml.bak.$(date +%Y%m%d%H%M%S) 2>/dev/null || true
+cat <<'EOF' > ~/.cargo/config.toml
+{content}EOF
+"""
+        return ApplyPlan(
+            title=f"切换 Cargo (Rust) Sparse 镜像 ({source.name})",
+            summary="自动备份并写入 ~/.cargo/config.toml",
+            target_path=str(local_path) if host.is_local else "~/.cargo/config.toml",
+            config_content=content,
+            shell_script=script,
+            needs_sudo=False,
+            can_apply_local=True,
+            local_action="write_file",
+        )
+
+    if tool == "homebrew":
+        rc_file = "~/.zshrc" if "zsh" in sub_option else "~/.bashrc"
+        api_domain = source.extra.get("api_domain", f"{source.url.rstrip('/')}/api")
+        brew_git = source.extra.get("brew_git", "https://github.com/Homebrew/brew.git")
+        block = (
+            f"# >>> MirrorPilot Homebrew ({source.name}) >>>\n"
+            f'export HOMEBREW_API_DOMAIN="{api_domain}"\n'
+            f'export HOMEBREW_BOTTLE_DOMAIN="{source.url.rstrip("/")}"\n'
+            f'export HOMEBREW_BREW_GIT_REMOTE="{brew_git}"\n'
+            f"# <<< MirrorPilot Homebrew <<<\n"
+        )
+        script = f"""set -e
+cp -a {rc_file} {rc_file}.bak.$(date +%Y%m%d%H%M%S) 2>/dev/null || true
+sed -i.mpbak '/# >>> MirrorPilot Homebrew/,/# <<< MirrorPilot Homebrew/d' {rc_file} 2>/dev/null || true
+cat <<'EOF' >> {rc_file}
+{block}EOF
+echo "已写入 {rc_file}，请执行 source {rc_file} 立即生效"
+"""
+        return ApplyPlan(
+            title=f"配置 Homebrew 镜像 ({source.name})",
+            summary=f"写入 {rc_file} 环境变量（macOS / Linux）",
+            target_path=rc_file,
+            config_content=block,
+            shell_script=script,
+            needs_sudo=False,
+            can_apply_local=IS_MACOS or IS_LINUX,
+            local_action="shell_script" if (IS_MACOS or IS_LINUX) else "script_only",
+        )
+
     # github
     prefix = source.url.strip()
     example = f"curl -fSL -O {prefix}https://github.com/owner/repo/releases/download/v1.0.0/file.tar.gz"
@@ -512,14 +723,14 @@ def execute_apply_plan(plan: ApplyPlan, host: TargetHost) -> Tuple[bool, str]:
                 return False, f"本机未找到命令 `{plan.local_command[0]}`，请确认已安装并加入 PATH，或复制脚本到远程服务器执行。"
             except Exception as exc:
                 return False, f"执行异常: {exc}"
-        if plan.local_action == "shell_script" and IS_LINUX:
+        if plan.local_action == "shell_script" and (IS_LINUX or IS_MACOS):
             try:
                 cmd = ["bash", "-lc", plan.shell_script]
-                if plan.needs_sudo and shutil.which("pkexec"):
+                if plan.needs_sudo and IS_LINUX and shutil.which("pkexec"):
                     cmd = ["pkexec", "bash", "-lc", plan.shell_script]
                 proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
                 if proc.returncode == 0:
-                    return True, f"已在本机 Linux 成功应用！\n{(proc.stdout.strip() or 'OK')[-600:]}"
+                    return True, f"已在本机成功应用！\n{(proc.stdout.strip() or 'OK')[-600:]}"
                 return False, f"本机执行失败 (code={proc.returncode}):\n{(proc.stderr.strip() or proc.stdout.strip())[-600:]}"
             except Exception as exc:
                 return False, f"本机执行异常: {exc}"
@@ -684,6 +895,54 @@ def detect_current_source(tool: str, host: TargetHost) -> str:
                 except Exception:
                     pass
             return "未配置 registry-mirrors（默认官方）"
+        if tool == "pip":
+            candidates = [
+                Path(os.environ.get("APPDATA", "")) / "pip" / "pip.ini",
+                Path.home() / ".config" / "pip" / "pip.conf",
+                Path.home() / "pip" / "pip.ini",
+            ]
+            for p in candidates:
+                if p.is_file():
+                    m = re.search(r"index-url\s*=\s*(\S+)", p.read_text(encoding="utf-8", errors="ignore"))
+                    if m:
+                        return m.group(1).strip()
+            return "未配置 pip.ini（使用官方 PyPI）"
+        if tool == "uv":
+            candidates = [
+                Path(os.environ.get("APPDATA", "")) / "uv" / "uv.toml",
+                Path.home() / ".config" / "uv" / "uv.toml",
+            ]
+            for p in candidates:
+                if p.is_file():
+                    m = re.search(r'url\s*=\s*"([^"]+)"', p.read_text(encoding="utf-8", errors="ignore"))
+                    if m:
+                        return m.group(1).strip()
+            return "未配置 uv.toml（使用官方 PyPI）"
+        if tool == "conda":
+            p = Path.home() / ".condarc"
+            if p.is_file():
+                m = re.search(r"https?://[^\s]+", p.read_text(encoding="utf-8", errors="ignore"))
+                if m:
+                    return m.group(0).strip()
+            return "未配置 ~/.condarc（默认官方源）"
+        if tool == "huggingface":
+            return os.environ.get("HF_ENDPOINT") or "未设置 HF_ENDPOINT（默认 huggingface.co）"
+        if tool in ("npm", "pnpm", "yarn"):
+            p = Path.home() / ".npmrc"
+            if p.is_file():
+                m = re.search(r"^registry\s*=\s*(\S+)", p.read_text(encoding="utf-8", errors="ignore"), re.M)
+                if m:
+                    return m.group(1).strip()
+            return "未配置 ~/.npmrc（默认官方源）"
+        if tool == "cargo":
+            p = Path.home() / ".cargo" / "config.toml"
+            if p.is_file():
+                m = re.search(r'registry\s*=\s*"([^"]+)"', p.read_text(encoding="utf-8", errors="ignore"))
+                if m:
+                    return m.group(1).strip()
+            return "未配置 ~/.cargo/config.toml（默认 crates.io）"
+        if tool == "homebrew":
+            return os.environ.get("HOMEBREW_BOTTLE_DOMAIN") or "未设置 HOMEBREW_BOTTLE_DOMAIN"
         if tool in ("rpm", "apt", "k8s"):
             return "Linux 专属配置（可切换上方远程 SSH 主机检测，或本机测速后复制脚本）"
         if tool == "helm":

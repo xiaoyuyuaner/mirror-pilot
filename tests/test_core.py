@@ -12,8 +12,16 @@ from src.storage import ConfigStorage
 def test_builtin_catalog_covers_all_tools():
     sources = get_builtin_sources()
     tools = {s.tool for s in sources}
-    expected = {"docker", "k8s", "helm", "maven", "gradle", "go", "rpm", "apt", "github"}
+    expected = {
+        "docker", "k8s", "helm",
+        "pip", "uv", "conda", "huggingface",
+        "npm", "pnpm", "yarn",
+        "maven", "gradle", "go", "cargo",
+        "rpm", "apt", "homebrew",
+        "github",
+    }
     assert expected.issubset(tools)
+    assert len(sources) >= 140
 
 
 def test_compute_rankings_weights():
@@ -70,6 +78,15 @@ def test_apply_plans_for_remote_linux():
         ("rpm", "CentOS 7"),
         ("apt", "Ubuntu 24.04 (noble)"),
         ("apt", "Debian 12 (bookworm)"),
+        ("pip", ""),
+        ("uv", ""),
+        ("conda", ""),
+        ("huggingface", ""),
+        ("npm", ""),
+        ("pnpm", ""),
+        ("yarn", ""),
+        ("cargo", ""),
+        ("homebrew", "zsh (~/.zshrc)"),
     ]:
         src = next(s for s in get_builtin_sources() if s.tool == tool)
         plan = build_apply_plan(src, remote, sub_option=sub)

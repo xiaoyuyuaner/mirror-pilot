@@ -449,4 +449,120 @@ def get_builtin_sources() -> List[MirrorSource]:
         MirrorSource(id="gh-ghp-ci", tool="github", name="ghp.ci", url="https://ghp.ci/", note="社区代理节点"),
         MirrorSource(id="gh-v6-gh-proxy", tool="github", name="v6.gh-proxy.org", url="https://v6.gh-proxy.org/", note="IPv6/双栈代理"),
         MirrorSource(id="gh-direct", tool="github", name="GitHub 官方直连", url="", note="无代理直连（对照基准）"),
+
+        # ================= Python: pip & uv =================
+        *[
+            MirrorSource(id=f"{t}-{sid}", tool=t, name=name, url=url, note=note)
+            for t in ("pip", "uv")
+            for sid, name, url, note in [
+                ("huaweicloud", "华为云 PyPI", "https://repo.huaweicloud.com/repository/pypi/simple", "企业级 CDN，带宽充足"),
+                ("aliyun", "阿里云 PyPI", "https://mirrors.aliyun.com/pypi/simple", "国内高速稳定"),
+                ("tuna", "清华 TUNA", "https://pypi.tuna.tsinghua.edu.cn/simple", "高校镜像，同步极快"),
+                ("bfsu", "北外 BFSU", "https://mirrors.bfsu.edu.cn/pypi/web/simple", "教育网/公网均快"),
+                ("ustc", "中科大 USTC", "https://mirrors.ustc.edu.cn/pypi/simple", "老牌稳定镜像"),
+                ("tencent", "腾讯云 PyPI", "https://mirrors.cloud.tencent.com/pypi/simple", "腾讯云机房极速"),
+                ("sjtu", "上海交大 SJTU", "https://mirror.sjtu.edu.cn/pypi/web/simple", "高校镜像站"),
+                ("nju", "南京大学 NJU", "https://mirror.nju.edu.cn/pypi/web/simple", "高校镜像站"),
+                ("official", "PyPI 官方", "https://pypi.org/simple", "官方直连（对照基准）"),
+            ]
+        ],
+
+        # ================= Conda =================
+        MirrorSource(id="conda-tuna", tool="conda", name="清华 TUNA Conda", url="https://mirrors.tuna.tsinghua.edu.cn/anaconda", note="完整同步 main / r / msys2 / conda-forge"),
+        MirrorSource(id="conda-bfsu", tool="conda", name="北外 BFSU Conda", url="https://mirrors.bfsu.edu.cn/anaconda", note="教育网与公网高速"),
+        MirrorSource(id="conda-ustc", tool="conda", name="中科大 USTC Conda", url="https://mirrors.ustc.edu.cn/anaconda", note="高校老牌镜像"),
+        MirrorSource(id="conda-nju", tool="conda", name="南京大学 NJU Conda", url="https://mirror.nju.edu.cn/anaconda", note="同步及时"),
+        MirrorSource(id="conda-sjtu", tool="conda", name="上海交大 SJTU Conda", url="https://mirror.sjtu.edu.cn/anaconda", note="高校镜像站"),
+        MirrorSource(id="conda-aliyun", tool="conda", name="阿里云 Conda", url="https://mirrors.aliyun.com/anaconda", note="公有云 CDN 加速"),
+        MirrorSource(id="conda-official", tool="conda", name="Anaconda 官方", url="https://repo.anaconda.com", note="官方直连（对照基准）"),
+
+        # ================= HuggingFace =================
+        MirrorSource(id="hf-mirror", tool="huggingface", name="HF-Mirror 镜像站", url="https://hf-mirror.com", note="国内最常用的 HuggingFace 完整镜像"),
+        MirrorSource(id="hf-official", tool="huggingface", name="HuggingFace 官方", url="https://huggingface.co", note="官方直连（对照基准）"),
+
+        # ================= 前端: npm / pnpm / yarn =================
+        *[
+            MirrorSource(id=f"{t}-{sid}", tool=t, name=name, url=url, note=note)
+            for t in ("npm", "pnpm", "yarn")
+            for sid, name, url, note in [
+                ("npmmirror", "淘宝 npmmirror", "https://registry.npmmirror.com/", "阿里云维护，国内首选"),
+                ("huaweicloud", "华为云 npm", "https://repo.huaweicloud.com/repository/npm/", "华为云高速镜像"),
+                ("tencent", "腾讯云 npm", "https://mirrors.cloud.tencent.com/npm/", "腾讯云镜像站"),
+                ("ustc", "中科大 npm", "https://npmreg.proxy.ustclug.org/", "高校镜像"),
+                ("yarn-official", "Yarn 官方", "https://registry.yarnpkg.com/", "Yarn 官方源"),
+                ("npm-official", "npm 官方", "https://registry.npmjs.org/", "npm 官方源（对照基准）"),
+            ]
+        ],
+
+        # ================= Rust: Cargo =================
+        MirrorSource(id="cargo-rsproxy", tool="cargo", name="字节跳动 rsproxy.cn", url="https://rsproxy.cn/index/", note="Sparse 协议高速镜像，国内首选"),
+        MirrorSource(id="cargo-tuna", tool="cargo", name="清华 TUNA Cargo", url="https://mirrors.tuna.tsinghua.edu.cn/crates.io-index/", note="高校 Sparse 镜像"),
+        MirrorSource(id="cargo-ustc", tool="cargo", name="中科大 USTC Cargo", url="https://mirrors.ustc.edu.cn/crates.io-index/", note="高校镜像"),
+        MirrorSource(id="cargo-sjtu", tool="cargo", name="上海交大 SJTU Cargo", url="https://mirrors.sjtug.sjtu.edu.cn/crates.io-index/", note="高校镜像"),
+        MirrorSource(id="cargo-nju", tool="cargo", name="南京大学 NJU Cargo", url="https://mirror.nju.edu.cn/crates.io-index/", note="高校镜像"),
+        MirrorSource(id="cargo-official", tool="cargo", name="crates.io 官方", url="https://index.crates.io/", note="官方直连（对照基准）"),
+
+        # ================= Homebrew (macOS / Linux) =================
+        MirrorSource(
+            id="brew-tuna",
+            tool="homebrew",
+            name="清华 TUNA Homebrew",
+            url="https://mirrors.tuna.tsinghua.edu.cn/homebrew-bottles",
+            extra={
+                "api_domain": "https://mirrors.tuna.tsinghua.edu.cn/homebrew-bottles/api",
+                "brew_git": "https://mirrors.tuna.tsinghua.edu.cn/git/homebrew/brew.git",
+            },
+        ),
+        MirrorSource(
+            id="brew-ustc",
+            tool="homebrew",
+            name="中科大 USTC Homebrew",
+            url="https://mirrors.ustc.edu.cn/homebrew-bottles",
+            extra={
+                "api_domain": "https://mirrors.ustc.edu.cn/homebrew-bottles/api",
+                "brew_git": "https://mirrors.ustc.edu.cn/brew.git",
+            },
+        ),
+        MirrorSource(
+            id="brew-aliyun",
+            tool="homebrew",
+            name="阿里云 Homebrew",
+            url="https://mirrors.aliyun.com/homebrew/homebrew-bottles",
+            extra={
+                "api_domain": "https://mirrors.aliyun.com/homebrew-bottles/api",
+                "brew_git": "https://mirrors.aliyun.com/homebrew/brew.git",
+            },
+        ),
+        MirrorSource(
+            id="brew-bfsu",
+            tool="homebrew",
+            name="北外 BFSU Homebrew",
+            url="https://mirrors.bfsu.edu.cn/homebrew-bottles",
+            extra={
+                "api_domain": "https://mirrors.bfsu.edu.cn/homebrew-bottles/api",
+                "brew_git": "https://mirrors.bfsu.edu.cn/git/homebrew/brew.git",
+            },
+        ),
+        MirrorSource(
+            id="brew-nju",
+            tool="homebrew",
+            name="南京大学 NJU Homebrew",
+            url="https://mirror.nju.edu.cn/homebrew-bottles",
+            extra={
+                "api_domain": "https://mirror.nju.edu.cn/homebrew-bottles/api",
+                "brew_git": "https://mirror.nju.edu.cn/git/homebrew/brew.git",
+            },
+        ),
+        MirrorSource(
+            id="brew-official",
+            tool="homebrew",
+            name="Homebrew 官方",
+            url="https://ghcr.io/v2/homebrew/core",
+            probe_url="https://formulae.brew.sh/api/formula.jws.json",
+            download_url="https://formulae.brew.sh/api/formula.jws.json",
+            extra={
+                "api_domain": "https://formulae.brew.sh/api",
+                "brew_git": "https://github.com/Homebrew/brew.git",
+            },
+        ),
     ]

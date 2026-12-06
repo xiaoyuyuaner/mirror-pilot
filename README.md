@@ -26,18 +26,23 @@
 
 ## 核心特性
 
-### 1. 四大生态全覆盖（内置 92+ 精选镜像源）
+### 1. 六大生态全覆盖（内置 145+ 精选镜像源，覆盖 18 个开发与运维工具）
 
 | 生态分组 | 支持工具 | 真实测速与校验方式 | 一键应用 / 加速能力 |
 | :--- | :--- | :--- | :--- |
 | **容器与 K8s** | **Docker Hub** | 走 Registry v2 协议换取匿名 Token，真实拉取 manifest & blob 测速 | 自动备份并合并写入 `daemon.json` 或 `containerd hosts.toml` |
 | | **K8s 镜像** | 针对 `registry.k8s.io` / `gcr.io` / `ghcr.io` / `quay.io` 分别校验可拉取性 | ① 生成/应用 `containerd hosts.toml`<br>② **内置镜像加速拉取器**：批量输入镜像名，自动生成/SSH 执行 `pull → tag 回原名 → rmi 临时名` + 可选导出离线 `.tar` |
 | | **Helm** | 探测 Chart 仓库 `index.yaml` 延迟与下载速率 | 一键执行/复制 `helm repo add && helm repo update` |
-| **后端与构建** | **Maven** | 3 次延迟 + 真实下载 jar + 同步版本号校验 | 自动备份并写入 `~/.m2/settings.xml` |
-| | **Gradle** | 3 次延迟 + 真实下载校验 | 写入 `~/.gradle/init.d/mirror-pilot.gradle` 全局生效 |
+| **Python / AI** | **pip / uv** | 探测 PyPI 索引、校验最新同步版本并真实下载 `pip wheel` 测速 | 自动备份并写入 `pip.ini`/`pip.conf` 或 `uv.toml` |
+| | **Conda** | 探测 `current_repodata.json` 延迟与下载速率 | 自动备份并生成 `~/.condarc` |
+| | **HuggingFace** | 探测模型 `config.json` / `vocab.json` 真实拉取速率 | 一键设置 `HF_ENDPOINT` 环境变量 + 模型下载命令 |
+| **前端 Node** | **npm / pnpm / yarn** | 探测最新版本同步并真实下载 `webpack` tarball 测速 | 自动备份并写入 `~/.npmrc` 或执行 `yarn config set registry` |
+| **后端构建** | **Maven / Gradle** | 3 次延迟 + 真实下载 jar + 同步版本号校验 | 自动备份并写入 `~/.m2/settings.xml` / `~/.gradle/init.d/` |
 | | **Go** | 测试 `GOPROXY` 模块 zip 拉取速度与最新版本 | 一键执行 `go env -w GOPROXY=...` |
-| **Linux 系统源** | **RPM / YUM / DNF** | 支持 Rocky 8/9、AlmaLinux 9、CentOS 7、openEuler 22.03 | 自动备份 `.repo` 并更新源 + `clean all && makecache` |
+| | **Cargo (Rust)** | 探测 crates.io Sparse Index `config.json` | 自动备份并写入 `~/.cargo/config.toml`（Sparse 极速协议） |
+| **系统源** | **RPM / YUM / DNF** | 支持 Rocky 8/9、AlmaLinux 9、CentOS 7、openEuler 22.03 | 自动备份 `.repo` 并更新源 + `clean all && makecache` |
 | | **APT** | 支持 Ubuntu 20.04/22.04/24.04、Debian 11/12 | 自动备份并写入 `sources.list` / `ubuntu.sources` + `apt-get update` |
+| | **Homebrew** | 探测 macOS / Linux Bottles API `formula.jws.json` | 自动写入 `~/.zshrc` / `~/.bashrc` 加速环境变量 |
 | **通用下载** | **GitHub 加速** | 探测 Release / Raw 代理站存活与真实下载速率 | **内置 GitHub 极速下载器**：粘贴链接自动转换最快代理，支持本机带进度条下载、复制 `curl` 或 SSH 远程下载 |
 
 ### 2. 执行目标切换：本机 & 远程 Linux (SSH)
