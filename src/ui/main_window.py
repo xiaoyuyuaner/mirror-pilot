@@ -644,3 +644,11 @@ class MainWindow(QMainWindow):
             f'<a href="{url}" style="color:#2563EB; font-weight:600; text-decoration:none;">'
             f"发现新版本 {tag} · 点击前往下载 →</a>"
         )
+
+    def closeEvent(self, event) -> None:
+        for w in (self._ver_worker, self._speed_worker):
+            if w is not None and w.isRunning():
+                w.requestInterruption()
+                w.quit()
+                w.wait(500)
+        super().closeEvent(event)

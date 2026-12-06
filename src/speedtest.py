@@ -73,6 +73,12 @@ def resolve_urls(source: MirrorSource, sub_option: str = "") -> Tuple[str, str, 
         elif "CentOS 7" in opt:
             p = prefixes.get("centos", "centos-vault")
             u = f"{base}/{p}/7.9.2009/os/x86_64/repodata/repomd.xml"
+        elif "EPEL 9" in opt:
+            u = f"{base}/epel/9/Everything/x86_64/repodata/repomd.xml"
+        elif "EPEL 8" in opt:
+            u = f"{base}/epel/8/Everything/x86_64/repodata/repomd.xml"
+        elif "EPEL 7" in opt:
+            u = f"{base}/epel/7/x86_64/repodata/repomd.xml"
         elif "openEuler 24.03" in opt:
             p = prefixes.get("openeuler", "openeuler")
             sub = f"{p}/" if p else ""
@@ -89,6 +95,11 @@ def resolve_urls(source: MirrorSource, sub_option: str = "") -> Tuple[str, str, 
         elif "龙蜥" in opt or "Anolis" in opt:
             p = prefixes.get("anolis", "anolis")
             u = f"{base}/{p}/8/BaseOS/x86_64/os/repodata/repomd.xml"
+        elif "Docker CE" in opt:
+            u = f"{base}/docker-ce/linux/centos/9/x86_64/stable/repodata/repomd.xml"
+        elif "Kubernetes" in opt:
+            kp = source.extra.get("k8s_rpm_path", "kubernetes/repos/core:/stable:/v1.31/rpm")
+            u = f"{base}/{kp}/repodata/repomd.xml"
         else:  # OpenCloudOS 9
             p = prefixes.get("opencloudos", "opencloudos")
             u = f"{base}/{p}/9/BaseOS/x86_64/os/repodata/repomd.xml"
@@ -99,6 +110,13 @@ def resolve_urls(source: MirrorSource, sub_option: str = "") -> Tuple[str, str, 
         opt = sub_option or "Ubuntu 24.04 (noble)"
         if only_distros and not any(k in opt for k in only_distros):
             return "", "", "unsupported"
+        if "Docker CE" in opt:
+            u = f"{base}/docker-ce/linux/ubuntu/dists/noble/InRelease"
+            return u, u, "http"
+        if "Kubernetes" in opt:
+            kp = source.extra.get("k8s_deb_path", "kubernetes/repos/core:/stable:/v1.31/deb")
+            u = f"{base}/{kp}/InRelease"
+            return u, u, "http"
         codename = opt.split("(")[1].rstrip(")") if "(" in opt else "noble"
         if "Ubuntu" in opt:
             u = f"{base}/ubuntu/dists/{codename}/InRelease"
@@ -108,6 +126,16 @@ def resolve_urls(source: MirrorSource, sub_option: str = "") -> Tuple[str, str, 
         else:
             deb_base = source.extra.get("debian_url", base).rstrip("/")
             u = f"{deb_base}/debian/dists/{codename}/InRelease"
+        return u, u, "http"
+
+    if tool == "alpine":
+        opt = sub_option or "Alpine 3.20"
+        ver = "edge" if "edge" in opt else ("v3.19" if "3.19" in opt else "v3.20")
+        u = f"{base}/{ver}/main/x86_64/APKINDEX.tar.gz"
+        return u, u, "http"
+
+    if tool == "arch":
+        u = f"{base}/core/os/x86_64/core.db"
         return u, u, "http"
 
     if tool == "github":

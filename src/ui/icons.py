@@ -375,6 +375,15 @@ def get_icon(name: str, color: str = "#374151", size: int = 16) -> QIcon:
         p.drawArc(QRectF(14, 9.5, 5, 6.5), -90 * 16, 180 * 16)
         p.drawLine(QPointF(6.5, 5.2), QPointF(15, 5.2))
 
+    elif name in ("alpine", "arch"):
+        # 山峰 / A 字极简徽章
+        mt = QPainterPath()
+        mt.moveTo(4, 18.5)
+        mt.lineTo(12, 4.5)
+        mt.lineTo(20, 18.5)
+        p.drawPath(mt)
+        p.drawLine(QPointF(8.2, 13.5), QPointF(15.8, 13.5))
+
     p.end()
     pm.setDevicePixelRatio(dpr)
     icon = QIcon(pm)

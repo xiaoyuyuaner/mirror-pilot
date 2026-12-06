@@ -181,6 +181,28 @@ yum clean all && yum makecache
 """
         return "/etc/yum.repos.d/CentOS-Base.repo", script
 
+    if "EPEL" in distro:
+        if "EPEL 9" in distro:
+            ver, subpath = "9", "9/Everything/$basearch"
+        elif "EPEL 8" in distro:
+            ver, subpath = "8", "8/Everything/$basearch"
+        else:
+            ver, subpath = "7", "7/$basearch"
+        repo = f"""[epel]
+name=Extra Packages for Enterprise Linux {ver} - $basearch - {source.name}
+baseurl={base}/epel/{subpath}/
+enabled=1
+gpgcheck=0
+"""
+        pm = "yum" if ver == "7" else "dnf"
+        script = f"""set -e
+cp -a /etc/yum.repos.d/epel.repo /etc/yum.repos.d/epel.repo.bak.$(date +%Y%m%d%H%M%S) 2>/dev/null || true
+cat <<'EOF' > /etc/yum.repos.d/epel.repo
+{repo}EOF
+{pm} clean all && {pm} makecache
+"""
+        return "/etc/yum.repos.d/epel.repo", script
+
     if "openEuler" in distro:
         ver_dir = "openEuler-24.03-LTS" if "24.03" in distro else "openEuler-22.03-LTS-SP3"
         p = prefixes.get("openeuler", "openeuler")
@@ -197,9 +219,21 @@ baseurl={repo_base}/{ver_dir}/everything/$basearch/
 enabled=1
 gpgcheck=0
 
+[EPOL]
+name={ver_dir} - EPOL - {source.name}
+baseurl={repo_base}/{ver_dir}/EPOL/main/$basearch/
+enabled=1
+gpgcheck=0
+
 [update]
 name={ver_dir} - update - {source.name}
 baseurl={repo_base}/{ver_dir}/update/$basearch/
+enabled=1
+gpgcheck=0
+
+[EPOL-update]
+name={ver_dir} - EPOL-update - {source.name}
+baseurl={repo_base}/{ver_dir}/EPOL/update/main/$basearch/
 enabled=1
 gpgcheck=0
 """
@@ -241,6 +275,41 @@ sed -i.bak 's|https\\?://mirrors\\.openanolis\\.cn/anolis|{base}/{p}|g' /etc/yum
 dnf clean all && dnf makecache
 """
         return "/etc/yum.repos.d/AnolisOS-*.repo", script
+
+    if "Docker CE" in distro:
+        repo = f"""[docker-ce-stable]
+name=Docker CE Stable - $basearch - {source.name}
+baseurl={base}/docker-ce/linux/centos/$releasever/$basearch/stable
+enabled=1
+gpgcheck=0
+"""
+        script = f"""set -e
+cp -a /etc/yum.repos.d/docker-ce.repo /etc/yum.repos.d/docker-ce.repo.bak.$(date +%Y%m%d%H%M%S) 2>/dev/null || true
+cat <<'EOF' > /etc/yum.repos.d/docker-ce.repo
+{repo}EOF
+dnf clean all && dnf makecache
+# 接下来可直接安装 Docker CE:
+# dnf install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
+"""
+        return "/etc/yum.repos.d/docker-ce.repo", script
+
+    if "Kubernetes" in distro:
+        kp = source.extra.get("k8s_rpm_path", "kubernetes/repos/core:/stable:/v1.31/rpm")
+        repo = f"""[kubernetes]
+name=Kubernetes v1.31 - {source.name}
+baseurl={base}/{kp}/
+enabled=1
+gpgcheck=0
+"""
+        script = f"""set -e
+cp -a /etc/yum.repos.d/kubernetes.repo /etc/yum.repos.d/kubernetes.repo.bak.$(date +%Y%m%d%H%M%S) 2>/dev/null || true
+cat <<'EOF' > /etc/yum.repos.d/kubernetes.repo
+{repo}EOF
+dnf clean all && dnf makecache
+# 接下来可直接安装 kubeadm / kubelet / kubectl:
+# dnf install -y kubelet kubeadm kubectl --disableexcludes=kubernetes
+"""
+        return "/etc/yum.repos.d/kubernetes.repo", script
 
     # OpenCloudOS 9
     p = prefixes.get("opencloudos", "opencloudos")
@@ -305,6 +374,29 @@ cat <<'EOF' > /etc/apt/sources.list
 apt-get update
 """
         return "/etc/apt/sources.list", content, script
+
+    if "Docker CE" in distro:
+        content = f"deb [arch=$(dpkg --print-architecture) trusted=yes] {base}/docker-ce/linux/ubuntu $(. /etc/os-release && echo $VERSION_CODENAME) stable\n"
+        script = f"""set -e
+cp -a /etc/apt/sources.list.d/docker.list /etc/apt/sources.list.d/docker.list.bak.$(date +%Y%m%d%H%M%S) 2>/dev/null || true
+echo "deb [arch=$(dpkg --print-architecture) trusted=yes] {base}/docker-ce/linux/ubuntu $(. /etc/os-release && echo $VERSION_CODENAME) stable" > /etc/apt/sources.list.d/docker.list
+apt-get update
+# 接下来可直接安装 Docker CE:
+# apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
+"""
+        return "/etc/apt/sources.list.d/docker.list", content, script
+
+    if "Kubernetes" in distro:
+        kp = source.extra.get("k8s_deb_path", "kubernetes/repos/core:/stable:/v1.31/deb")
+        content = f"deb [trusted=yes] {base}/{kp}/ /\n"
+        script = f"""set -e
+cp -a /etc/apt/sources.list.d/kubernetes.list /etc/apt/sources.list.d/kubernetes.list.bak.$(date +%Y%m%d%H%M%S) 2>/dev/null || true
+echo "deb [trusted=yes] {base}/{kp}/ /" > /etc/apt/sources.list.d/kubernetes.list
+apt-get update
+# 接下来可直接安装 kubeadm / kubelet / kubectl:
+# apt-get install -y kubelet kubeadm kubectl
+"""
+        return "/etc/apt/sources.list.d/kubernetes.list", content, script
 
     # Debian 12 / 11
     deb_base = source.extra.get("debian_url", base).rstrip("/")
@@ -754,6 +846,55 @@ echo "已写入 {rc_file}，请执行 source {rc_file} 立即生效"
             needs_sudo=False,
             can_apply_local=IS_MACOS or IS_LINUX,
             local_action="shell_script" if (IS_MACOS or IS_LINUX) else "script_only",
+        )
+
+    if tool == "alpine":
+        ver = "edge" if "edge" in sub_option else ("v3.19" if "3.19" in sub_option else "v3.20")
+        clean_base = source.url.rstrip("/")
+        host_domain = urlparse(clean_base).netloc
+        content = (
+            f"{clean_base}/{ver}/main\n"
+            f"{clean_base}/{ver}/community\n\n"
+            f"# Dockerfile 一行加速指令（直接粘贴到 apk add 之前）：\n"
+            f"# RUN sed -i 's/dl-cdn.alpinelinux.org/{host_domain}/g' /etc/apk/repositories\n"
+        )
+        script = f"""set -e
+cp -a /etc/apk/repositories /etc/apk/repositories.bak.$(date +%Y%m%d%H%M%S) 2>/dev/null || true
+cat <<'EOF' > /etc/apk/repositories
+{clean_base}/{ver}/main
+{clean_base}/{ver}/community
+EOF
+apk update
+"""
+        return ApplyPlan(
+            title=f"切换 Alpine ({ver}) apk 源 ({source.name})",
+            summary="自动备份并更新 /etc/apk/repositories（预览页附带 Dockerfile 一行加速指令）",
+            target_path="/etc/apk/repositories",
+            config_content=content,
+            shell_script=script,
+            needs_sudo=True,
+            can_apply_local=IS_LINUX,
+            local_action="shell_script" if IS_LINUX else "script_only",
+        )
+
+    if tool == "arch":
+        clean_base = source.url.rstrip("/")
+        content = f"Server = {clean_base}/$repo/os/$arch\n"
+        script = f"""set -e
+cp -a /etc/pacman.d/mirrorlist /etc/pacman.d/mirrorlist.bak.$(date +%Y%m%d%H%M%S) 2>/dev/null || true
+cat <<'EOF' > /etc/pacman.d/mirrorlist
+{content}EOF
+pacman -Syy
+"""
+        return ApplyPlan(
+            title=f"切换 Arch Linux pacman 源 ({source.name})",
+            summary="自动备份并更新 /etc/pacman.d/mirrorlist，随后刷新 pacman 索引",
+            target_path="/etc/pacman.d/mirrorlist",
+            config_content=content,
+            shell_script=script,
+            needs_sudo=True,
+            can_apply_local=IS_LINUX,
+            local_action="shell_script" if IS_LINUX else "script_only",
         )
 
     # github

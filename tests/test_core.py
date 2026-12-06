@@ -17,11 +17,11 @@ def test_builtin_catalog_covers_all_tools():
         "pip", "uv", "conda", "huggingface",
         "npm", "pnpm", "yarn",
         "maven", "gradle", "go", "cargo",
-        "rpm", "apt", "homebrew",
+        "rpm", "apt", "alpine", "arch", "homebrew",
         "github",
     }
     assert expected.issubset(tools)
-    assert len(sources) >= 140
+    assert len(sources) >= 160
 
 
 def test_compute_rankings_weights():
@@ -76,13 +76,21 @@ def test_apply_plans_for_remote_linux():
         ("go", ""),
         ("rpm", "Rocky Linux 9"),
         ("rpm", "CentOS 7"),
-        ("rpm", "openEuler 24.03 LTS"),
+        ("rpm", "EPEL 9 (RHEL/Rocky/Alma 9)"),
+        ("rpm", "EPEL 7 (CentOS 7)"),
+        ("rpm", "openEuler 24.03 LTS (含 EPOL)"),
         ("rpm", "银河麒麟 V10 SP3 (Kylin)"),
         ("rpm", "龙蜥 Anolis OS 8"),
         ("rpm", "OpenCloudOS 9"),
+        ("rpm", "Docker CE (YUM/DNF 软件包源)"),
+        ("rpm", "Kubernetes v1.31 (YUM 软件包源)"),
         ("apt", "Ubuntu 24.04 (noble)"),
         ("apt", "Debian 12 (bookworm)"),
         ("apt", "openKylin 2.0 (nile)"),
+        ("apt", "Docker CE (APT 软件包源)"),
+        ("apt", "Kubernetes v1.31 (APT 软件包源)"),
+        ("alpine", "Alpine 3.20"),
+        ("arch", "Arch Linux (/etc/pacman.d/mirrorlist)"),
         ("pip", ""),
         ("uv", ""),
         ("conda", ""),

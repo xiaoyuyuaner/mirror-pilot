@@ -26,7 +26,7 @@
 
 ## 核心特性
 
-### 1. 六大生态全覆盖（内置 145+ 精选镜像源，覆盖 18 个开发与运维工具）
+### 1. 六大生态全覆盖（内置 160+ 精选镜像源，覆盖 20 个开发与运维工具）
 
 | 生态分组 | 支持工具 | 真实测速与校验方式 | 一键应用 / 加速能力 |
 | :--- | :--- | :--- | :--- |
@@ -40,8 +40,10 @@
 | **后端构建** | **Maven / Gradle** | 3 次延迟 + 真实下载 jar + 同步版本号校验 | 自动备份并写入 `~/.m2/settings.xml` / `~/.gradle/init.d/` |
 | | **Go** | 测试 `GOPROXY` 模块 zip 拉取速度与最新版本 | 一键执行 `go env -w GOPROXY=...` |
 | | **Cargo (Rust)** | 探测 crates.io Sparse Index `config.json` | 自动备份并写入 `~/.cargo/config.toml`（Sparse 极速协议） |
-| **系统源** | **RPM / YUM / DNF** | 支持 Rocky 8/9、AlmaLinux 9、CentOS 7、**openEuler 24.03/22.03、银河麒麟 V10 SP3、龙蜥 Anolis、OpenCloudOS** | 自动备份 `.repo`（支持 `x86_64` / `aarch64`）并更新源 + `makecache` |
-| | **APT** | 支持 Ubuntu 20.04/22.04/24.04、Debian 11/12、**开放麒麟 openKylin 2.0/1.0** | 自动备份并写入 `sources.list` / `ubuntu.sources` + `apt-get update` |
+| **系统源** | **RPM / YUM / DNF** | 支持 Rocky 8/9、AlmaLinux 9、CentOS 7、**EPEL 7/8/9**、**openEuler 24.03/22.03 (含 EPOL)、银河麒麟 V10 SP3、龙蜥 Anolis、OpenCloudOS**、**Docker CE & K8s v1.31 软件包源** | 自动备份 `.repo`（支持 `x86_64` / `aarch64`）并更新源 + `makecache` |
+| | **APT** | 支持 Ubuntu 20.04/22.04/24.04、Debian 11/12、**开放麒麟 openKylin 2.0/1.0**、**Docker CE & K8s v1.31 APT 源** | 自动备份并写入 `sources.list` / `ubuntu.sources` + `apt-get update` |
+| | **Alpine (apk)** | 探测 `APKINDEX.tar.gz`（支持 3.20 / 3.19 / edge） | 一键切换 `/etc/apk/repositories` + 附带 **Dockerfile 一行加速指令** |
+| | **Arch (pacman)** | 探测 `core.db` 索引延迟与下载速率 | 自动备份并写入 `/etc/pacman.d/mirrorlist` + `pacman -Syy` |
 | | **Homebrew** | 探测 macOS / Linux Bottles API `formula.jws.json` | 自动写入 `~/.zshrc` / `~/.bashrc` 加速环境变量 |
 | **通用下载** | **GitHub 加速** | 探测 Release / Raw 代理站存活与真实下载速率 | **内置 GitHub 极速下载器**：粘贴链接自动转换最快代理，支持本机带进度条下载、复制 `curl` 或 SSH 远程下载 |
 

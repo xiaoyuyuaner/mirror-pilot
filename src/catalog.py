@@ -405,7 +405,7 @@ def get_builtin_sources() -> List[MirrorSource]:
         ),
 
         # ================= RPM / YUM / DNF (12 个) =================
-        MirrorSource(id="rpm-aliyun", tool="rpm", name="阿里云镜像站", url="https://mirrors.aliyun.com", extra={"rpm_prefix": {"rocky": "rockylinux", "almalinux": "almalinux", "centos": "centos-vault", "openeuler": "openeuler"}}),
+        MirrorSource(id="rpm-aliyun", tool="rpm", name="阿里云镜像站", url="https://mirrors.aliyun.com", extra={"rpm_prefix": {"rocky": "rockylinux", "almalinux": "almalinux", "centos": "centos-vault", "openeuler": "openeuler"}, "k8s_rpm_path": "kubernetes-new/core/stable/v1.31/rpm"}),
         MirrorSource(id="rpm-tuna", tool="rpm", name="清华 TUNA", url="https://mirrors.tuna.tsinghua.edu.cn", extra={"rpm_prefix": {"rocky": "rocky", "almalinux": "almalinux", "centos": "centos-vault", "openeuler": "openeuler"}}),
         MirrorSource(id="rpm-bfsu", tool="rpm", name="北外 BFSU", url="https://mirrors.bfsu.edu.cn", extra={"rpm_prefix": {"rocky": "rocky", "almalinux": "almalinux", "centos": "centos-vault", "openeuler": "openeuler"}}),
         MirrorSource(id="rpm-ustc", tool="rpm", name="中科大 USTC", url="https://mirrors.ustc.edu.cn", extra={"rpm_prefix": {"rocky": "rocky", "almalinux": "almalinux", "centos": "centos-vault", "openeuler": "openeuler"}}),
@@ -423,7 +423,7 @@ def get_builtin_sources() -> List[MirrorSource]:
         MirrorSource(id="rpm-opencloudos-official", tool="rpm", name="OpenCloudOS 官方源", url="https://mirrors.opencloudos.tech", extra={"only_distros": ["OpenCloudOS"], "rpm_prefix": {"opencloudos": "opencloudos"}}, note="OpenCloudOS 官方镜像"),
 
         # ================= APT (Ubuntu / Debian) (12 个) =================
-        MirrorSource(id="apt-aliyun", tool="apt", name="阿里云镜像站", url="https://mirrors.aliyun.com"),
+        MirrorSource(id="apt-aliyun", tool="apt", name="阿里云镜像站", url="https://mirrors.aliyun.com", extra={"k8s_deb_path": "kubernetes-new/core/stable/v1.31/deb"}),
         MirrorSource(id="apt-tuna", tool="apt", name="清华 TUNA", url="https://mirrors.tuna.tsinghua.edu.cn"),
         MirrorSource(id="apt-bfsu", tool="apt", name="北外 BFSU", url="https://mirrors.bfsu.edu.cn"),
         MirrorSource(id="apt-ustc", tool="apt", name="中科大 USTC", url="https://mirrors.ustc.edu.cn"),
@@ -570,4 +570,24 @@ def get_builtin_sources() -> List[MirrorSource]:
                 "brew_git": "https://github.com/Homebrew/brew.git",
             },
         ),
+
+        # ================= Alpine Linux (apk) =================
+        MirrorSource(id="alpine-aliyun", tool="alpine", name="阿里云 Alpine", url="https://mirrors.aliyun.com/alpine", note="Dockerfile 加速首选"),
+        MirrorSource(id="alpine-tuna", tool="alpine", name="清华 TUNA Alpine", url="https://mirrors.tuna.tsinghua.edu.cn/alpine", note="高校高速镜像"),
+        MirrorSource(id="alpine-bfsu", tool="alpine", name="北外 BFSU Alpine", url="https://mirrors.bfsu.edu.cn/alpine", note="高校镜像"),
+        MirrorSource(id="alpine-ustc", tool="alpine", name="中科大 USTC Alpine", url="https://mirrors.ustc.edu.cn/alpine", note="高校镜像"),
+        MirrorSource(id="alpine-tencent", tool="alpine", name="腾讯云 Alpine", url="https://mirrors.cloud.tencent.com/alpine", note="腾讯云高速"),
+        MirrorSource(id="alpine-sjtu", tool="alpine", name="上海交大 SJTU Alpine", url="https://mirror.sjtu.edu.cn/alpine", note="高校镜像"),
+        MirrorSource(id="alpine-nju", tool="alpine", name="南京大学 NJU Alpine", url="https://mirror.nju.edu.cn/alpine", note="高校镜像"),
+        MirrorSource(id="alpine-official", tool="alpine", name="Alpine 官方", url="https://dl-cdn.alpinelinux.org/alpine", note="官方直连（对照基准）"),
+
+        # ================= Arch Linux (pacman) =================
+        MirrorSource(id="arch-tuna", tool="arch", name="清华 TUNA Arch", url="https://mirrors.tuna.tsinghua.edu.cn/archlinux", note="国内同步极快"),
+        MirrorSource(id="arch-ustc", tool="arch", name="中科大 USTC Arch", url="https://mirrors.ustc.edu.cn/archlinux", note="老牌高校源"),
+        MirrorSource(id="arch-aliyun", tool="arch", name="阿里云 Arch", url="https://mirrors.aliyun.com/archlinux", note="公有云 CDN"),
+        MirrorSource(id="arch-bfsu", tool="arch", name="北外 BFSU Arch", url="https://mirrors.bfsu.edu.cn/archlinux", note="高校镜像"),
+        MirrorSource(id="arch-tencent", tool="arch", name="腾讯云 Arch", url="https://mirrors.cloud.tencent.com/archlinux", note="腾讯云镜像"),
+        MirrorSource(id="arch-sjtu", tool="arch", name="上海交大 SJTU Arch", url="https://mirrors.sjtug.sjtu.edu.cn/archlinux", note="高校镜像"),
+        MirrorSource(id="arch-nju", tool="arch", name="南京大学 NJU Arch", url="https://mirror.nju.edu.cn/archlinux", note="高校镜像"),
+        MirrorSource(id="arch-official", tool="arch", name="Arch 官方 GeoMirror", url="https://geo.mirror.pkgbuild.com", note="官方全球路由（对照基准）"),
     ]
